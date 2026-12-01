@@ -179,6 +179,7 @@ body.is-offline #main-header { background: rgba(253, 243, 220, .95); }
 .banner .btn { margin-left: 6px; }
 .banner-warn { background: var(--amber-soft); border-color: #F0D9A3; color: #6d520e; }
 .banner-info { background: #EEF6F1; border-color: #CFE6D9; color: var(--forest-2); }
+.banner-ok { background: #E8F5EE; border-color: #BFE3CF; color: #1d6b45; }
 #session-banner { margin: 10px 14px 0; }
 .result-banner { display: flex; gap: 14px; align-items: flex-start; border-radius: var(--radius); padding: 16px; margin-bottom: 14px; color: #fff; }
 .result-banner > span { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .22); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; flex: none; }
@@ -405,3 +406,27 @@ details summary { cursor: pointer; font-weight: 600; color: var(--forest-3); }
 .check-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .check-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: .84rem; cursor: pointer; background: var(--white); }
 .check-chip:has(input:checked) { background: var(--leaf-soft); border-color: var(--leaf); }
+
+/* ---------- User management ---------- */
+.users-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.users-bar .form-input { flex: 1 1 180px; width: auto; min-height: 44px; }
+.user-list { display: flex; flex-direction: column; gap: 8px; }
+.user-card { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); cursor: pointer; }
+.user-card:hover { border-color: var(--leaf); }
+.user-card.inactive { opacity: .6; }
+.user-avatar.sm { width: 40px; height: 40px; font-size: .85rem; }
+.user-main { flex: 1; min-width: 0; }
+.user-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.role-Administrator { background: #1B4332; color: #fff; } .role-Management { background: #E3EEFA; color: #2563A8; }
+.role-HarvestOfficer { background: #FBF1D6; color: #7a5d0d; } .role-Supervisor { background: #E3F2E9; color: #1d6b44; }
+.role-FieldPersonnel, .role-Tapper, .role-Caretaker { background: #EEF0EE; color: #5c6a62; }
+.area-box { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px 4px; margin: 4px 0 14px; background: #FDFCF8; }
+.area-title { font-weight: 700; color: var(--forest); margin-bottom: 10px; }
+.check-chip.big { padding: 10px 14px; font-weight: 600; }
+.pin-row { display: flex; gap: 8px; align-items: center; }
+.pin-row .form-input { flex: 1; letter-spacing: .15em; font-size: 1.1rem; }
+.handover { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 14px; }
+.handover div { background: var(--cream); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
+.handover span { font-size: .75rem; color: var(--text3); font-weight: 600; }
+.handover b { font-size: 1.5rem; color: var(--forest); letter-spacing: .05em; }
+.link-box { background: var(--cream); border-radius: 8px; padding: 8px 10px; }
