@@ -673,6 +673,9 @@
           <div class="btn-row"><button class="btn btn-secondary" id="st-url">Change URL</button><button class="btn btn-ghost" id="st-test" ${url ? '' : 'disabled'}>Test connection</button></div></div>
         <div class="card"><div class="card-header"><h3 class="card-title">📋 Master data (dropdowns)</h3></div>
           ${md ? `<p class="small">Downloaded ${fmtDateTime(md.downloadedAt)} (${timeAgo(md.downloadedAt)})</p><div class="chips">${Object.entries(md.items).map(([k, v]) => `<span class="chip">${esc(k)} <b>${v.length}</b></span>`).join('')}</div>` : '<p class="text-warn">Not downloaded yet – forms cannot show dropdown options until you refresh while online.</p>'}
+          ${md && md.issues && md.issues.filter((i) => !i.fixed).length ? `<div class="banner banner-warn small"><b>${md.issues.filter((i) => !i.fixed).length} MasterData row(s) need attention</b> (row numbers are from the MasterData tab):<ul>${md.issues.filter((i) => !i.fixed).slice(0, 10).map((i) => `<li>Row ${i.row}: ${esc(i.problem)}${i.key ? ` – <b>${esc(i.key)}</b>` : ''}</li>`).join('')}</ul></div>` : ''}
+          ${md && md.issues && md.issues.some((i) => i.fixed) ? `<p class="small muted">✓ ${md.issues.filter((i) => i.fixed).length} row(s) had a differently written category (e.g. "${esc((md.issues.find((i) => i.fixed).problem.match(/"([^"]+)"/) || [])[1] || '')}") and were read correctly.</p>` : ''}
+          ${md && md.inactive ? `<p class="small muted">${md.inactive} value(s) are switched off (isActive = FALSE) and hidden from forms.</p>` : ''}
           <p class="small muted">Validation history: ${base ? `downloaded ${timeAgo(base.downloadedAt)} • ${base.rules.length} rule(s)` : 'not downloaded – offline checks will be marked Pending Server Validation'}</p>
           <button class="btn btn-primary" id="st-md">⟳ Refresh master data</button></div>
         <div class="card"><div class="card-header"><h3 class="card-title">💾 Offline storage</h3></div>
@@ -711,12 +714,28 @@
     try {
       if (adminState.tab === 'users') {
         const r = await HarvestAPI.call('listUsers', {});
-        box.innerHTML = `<div class="btn-row"><button class="btn btn-primary btn-sm" id="u-add">＋ Add user</button></div>
-          <div class="table-wrap"><table class="table"><thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Area</th><th>Supervisor</th><th>Active</th><th></th></tr></thead><tbody>
-          ${r.users.map((x) => `<tr><td class="mono">${esc(x.userId)}</td><td>${esc(x.name)}</td><td>${esc(App.roleLabel(x.role))}</td><td class="small">${esc([x.assignedMunicipalities && 'Municipality: ' + x.assignedMunicipalities, x.assignedClusters && 'Cluster: ' + x.assignedClusters, x.assignedFields && 'Fields: ' + x.assignedFields].filter(Boolean).join(' · ') || '—')}</td><td>${esc(x.assignedSupervisor)}</td><td>${x.isActive ? '✓' : '✗'}</td><td><button class="btn btn-ghost btn-sm" data-edit-user="${esc(x.userId)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+        const areaOf = (x) => [x.assignedMunicipalities && 'Municipality: ' + x.assignedMunicipalities, x.assignedClusters && 'Cluster: ' + x.assignedClusters, x.assignedFields && (x.assignedFields.toUpperCase() === 'ALL' ? 'All areas' : 'Fields: ' + x.assignedFields)].filter(Boolean).join(' · ') || 'No area';
+        const counts = {}; r.users.forEach((x) => { counts[x.role] = (counts[x.role] || 0) + 1; });
+        box.innerHTML = `<div class="users-bar"><button class="btn btn-primary" id="u-add">＋ Add user</button>
+            <input class="form-input" id="u-search" placeholder="Search name or user ID" value="${esc(adminState.uSearch || '')}">
+            <select class="form-input" id="u-role"><option value="">All roles (${r.users.length})</option>${r.roles.map((x) => `<option value="${x}" ${adminState.uRole === x ? 'selected' : ''}>${esc(App.roleLabel(x))} (${counts[x] || 0})</option>`).join('')}</select></div>
+          <div id="u-list" class="user-list"></div>`;
+        const draw = () => {
+          const q = (adminState.uSearch || '').toLowerCase();
+          const list = r.users.filter((x) => (!adminState.uRole || x.role === adminState.uRole) && (!q || (x.name + ' ' + x.userId).toLowerCase().includes(q)))
+            .sort((a2, b2) => (a2.isActive === b2.isActive ? 0 : a2.isActive ? -1 : 1) || r.roles.indexOf(a2.role) - r.roles.indexOf(b2.role) || String(a2.name).localeCompare(b2.name));
+          $('#u-list', box).innerHTML = list.map((x) => `<div class="user-card ${x.isActive ? '' : 'inactive'}" data-edit-user="${esc(x.userId)}" role="button" tabindex="0">
+              <div class="user-avatar sm">${esc(String(x.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</div>
+              <div class="user-main"><div><b>${esc(x.name)}</b> <span class="mono small muted">${esc(x.userId)}</span></div>
+                <div class="small">${esc(areaOf(x))}${x.assignedSupervisor ? ` · reports to <b>${esc(x.assignedSupervisor)}</b>` : ''}</div></div>
+              <div class="user-side"><span class="badge role-${esc(x.role)}">${esc(App.roleLabel(x.role))}</span>${x.isActive ? '' : '<span class="badge badge-red">Deactivated</span>'}</div></div>`).join('') || '<p class="muted">No users match.</p>';
+          $$('[data-edit-user]', box).forEach((c) => c.onclick = () => open(r.users.find((x) => x.userId === c.dataset.editUser)));
+        };
         const open = (x) => userModal(x, r.roles, () => drawAdmin(root), r);
         $('#u-add', box).onclick = () => open(null);
-        $$('[data-edit-user]', box).forEach((b) => b.onclick = () => open(r.users.find((x) => x.userId === b.dataset.editUser)));
+        $('#u-search', box).oninput = (e) => { adminState.uSearch = e.target.value; draw(); };
+        $('#u-role', box).onchange = (e) => { adminState.uRole = e.target.value; draw(); };
+        draw();
       } else if (adminState.tab === 'md') {
         await App.loadMasterData(true);
         const cats = Object.keys(App.state.md.items).concat(['categories', 'fieldCodes', 'tapperNames', 'caretakerNames', 'haulerNames', 'supervisors', 'municipalities', 'clusters', 'droppingPoints', 'itemCodes', 'requestCategories', 'nipaCategories', 'purposes', 'requestedBy', 'enrollmentTypes', 'enrollmentStatuses', 'inventoryStatuses'])
@@ -747,30 +766,97 @@
     } catch (e) { box.innerHTML = `<p class="text-err">${esc(e.message)}</p>`; }
     box.classList.remove('loading-inline');
   }
+  const ROLE_HELP = {
+    Administrator: { text: 'Full access: users, master data, data sources, prices and targets.', area: ['all'] },
+    Management: { text: 'Views dashboards, sap and billing for all areas (or one municipality). Can set targets and prices.', area: ['all', 'munis'] },
+    HarvestOfficer: { text: 'Oversees one municipality: reviews and approves reports, handles discrepancies, sees sap and billing, sets targets for the municipality.', area: ['munis'], need: 'munis' },
+    Supervisor: { text: 'Oversees a cluster: reviews enrollments and requests, investigates discrepancies, sees sap and billing for the cluster.', area: ['clusters'], need: 'clusters' },
+    FieldPersonnel: { text: 'Submits all field forms for their cluster or fields and sees only their own reports.', area: ['clusters', 'fields'], sup: true },
+    Tapper: { text: 'Submits Operational Palm and Incident reports for their field.', area: ['fields'], sup: true },
+    Caretaker: { text: 'Submits Operational Palm, Weekly Inventory and Incident reports for their field.', area: ['fields'], sup: true }
+  };
+  const genPin = () => String(Math.floor(100000 + Math.random() * 900000));
   function userModal(x, roles, done, lists) {
-    lists = lists || { clusters: [], municipalities: [] };
-    const has = (csv, v) => String(csv || '').split(',').map((s) => s.trim().toUpperCase()).includes(String(v).toUpperCase());
-    const checks = (id, items, csv) => `<div class="check-list" id="${id}">${items.map((it) => `<label class="check-chip"><input type="checkbox" value="${esc(it.key)}" ${has(csv, it.key) ? 'checked' : ''}> ${esc(it.label)}</label>`).join('') || '<span class="muted small">None in Master Data yet</span>'}</div>`;
+    lists = lists || { clusters: [], municipalities: [], users: [] };
+    const has = (csv, v) => String(csv || '').split(',').map((s2) => s2.trim().toUpperCase()).includes(String(v).toUpperCase());
+    const checks = (id, items, csv) => `<div class="check-list" id="${id}">${items.map((it) => `<label class="check-chip"><input type="checkbox" value="${esc(it.key)}" ${has(csv, it.key) ? 'checked' : ''}> ${esc(it.label)}</label>`).join('') || '<span class="muted small">None in Master Data yet – add them under Master data first</span>'}</div>`;
     const picked = (id) => Array.from(document.querySelectorAll('#' + id + ' input:checked')).map((i) => i.value).join(',');
-    const isNew = !x; x = x || { isActive: true };
-    modal({ title: isNew ? 'Add user' : 'Edit ' + x.userId, body: `
+    const isNew = !x; x = x || { isActive: true, role: 'Supervisor' };
+    const isAllNow = String(x.assignedFields || '').toUpperCase() === 'ALL';
+    const leaders = (lists.users || []).filter((u) => u.isActive && ['Supervisor', 'HarvestOfficer'].includes(u.role));
+    const pin0 = isNew ? genPin() : '';
+    modal({ title: isNew ? 'Register a user' : 'Edit ' + x.name, wide: true, sticky: true, body: `
+      <div class="form-group"><label class="form-label">Role *</label><select class="form-input" id="uf-role">${roles.map((r2) => `<option value="${r2}" ${r2 === x.role ? 'selected' : ''}>${App.roleLabel(r2)}</option>`).join('')}</select><div class="form-hint" id="uf-role-help"></div></div>
       <div class="form-grid">
-        <div class="form-group"><label class="form-label">User ID *</label><input class="form-input" id="uf-id" value="${esc(x.userId || '')}" ${isNew ? '' : 'disabled'}></div>
-        <div class="form-group"><label class="form-label">Name *</label><input class="form-input" id="uf-name" value="${esc(x.name || '')}"></div>
-        <div class="form-group"><label class="form-label">Role *</label><select class="form-input" id="uf-role">${roles.map((r) => `<option value="${r}" ${r === x.role ? 'selected' : ''}>${App.roleLabel(r)}</option>`).join('')}</select></div>
-        <div class="form-group span-2"><label class="form-label">Assigned municipality <span class="muted small">(Harvest Officer)</span></label>${checks('uf-munis', lists.municipalities.map((m) => ({ key: m, label: m })), x.assignedMunicipalities)}</div>
-        <div class="form-group span-2"><label class="form-label">Assigned cluster(s) <span class="muted small">(Supervisor)</span></label>${checks('uf-clusters', lists.clusters.map((c) => ({ key: c.key, label: c.value + (c.municipality ? ' · ' + c.municipality : '') })), x.assignedClusters)}</div>
-        <div class="form-group"><label class="form-label">Assigned field codes <span class="muted small">(optional, or ALL)</span></label><input class="form-input" id="uf-fields" value="${esc(x.assignedFields || '')}" placeholder="FCDA011,FCDA016 or ALL"></div>
-        <div class="form-group"><label class="form-label">Supervisor (user ID)</label><input class="form-input" id="uf-sup" value="${esc(x.assignedSupervisor || '')}"></div>
-        <div class="form-group"><label class="form-label">Email (discrepancy alerts)</label><input class="form-input" type="email" id="uf-email" value="${esc(x.email || '')}"></div>
-        <div class="form-group"><label class="form-label">${isNew ? 'PIN *' : 'New PIN (leave blank to keep)'}</label><input class="form-input" id="uf-pin" inputmode="numeric" placeholder="4–8 digits"></div>
-        <div class="form-group"><label class="form-label">Active</label><select class="form-input" id="uf-active"><option value="1" ${x.isActive ? 'selected' : ''}>Active</option><option value="0" ${x.isActive ? '' : 'selected'}>Deactivated</option></select></div>
+        <div class="form-group"><label class="form-label">Full name *</label><input class="form-input" id="uf-name" value="${esc(x.name || '')}" placeholder="e.g. Juan Santos"></div>
+        <div class="form-group"><label class="form-label">User ID * <span class="muted small">(what they type to sign in)</span></label><input class="form-input" id="uf-id" value="${esc(x.userId || '')}" ${isNew ? '' : 'disabled'} placeholder="e.g. SUP-C01" autocapitalize="characters"></div>
+      </div>
+      <div class="area-box"><div class="area-title">Area – what this person can see</div>
+        <div class="form-group" data-area="all"><label class="check-chip big"><input type="checkbox" id="uf-all" ${isAllNow || (isNew && ['Administrator', 'Management'].includes(x.role || '')) ? 'checked' : ''}> All municipalities, clusters and fields</label></div>
+        <div class="form-group" data-area="munis"><label class="form-label">Municipality</label>${checks('uf-munis', (lists.municipalities || []).map((m) => ({ key: m, label: m })), x.assignedMunicipalities)}</div>
+        <div class="form-group" data-area="clusters"><label class="form-label">Cluster(s)</label>${checks('uf-clusters', (lists.clusters || []).map((c) => ({ key: c.key, label: c.value + (c.municipality ? ' · ' + c.municipality : '') })), x.assignedClusters)}</div>
+        <div class="form-group" data-area="fields"><label class="form-label">Field codes <span class="muted small">(comma separated)</span></label><input class="form-input" id="uf-fields" value="${esc(isAllNow ? '' : (x.assignedFields || ''))}" placeholder="e.g. FCDA011, FCDA016"></div>
+        <details class="small" id="uf-more"><summary>Other area options</summary><p class="muted small">You can combine municipality, clusters and field codes for special cases. Clear the boxes you don't need.</p></details>
+      </div>
+      <div class="form-grid">
+        <div class="form-group" data-sup><label class="form-label">Reports to (supervisor)</label><select class="form-input" id="uf-sup"><option value="">— none —</option>${leaders.map((u) => `<option value="${esc(u.userId)}" ${u.userId === x.assignedSupervisor ? 'selected' : ''}>${esc(u.name)} (${esc(u.userId)}) · ${esc(App.roleLabel(u.role))}</option>`).join('')}${x.assignedSupervisor && !leaders.some((u) => u.userId === x.assignedSupervisor) ? `<option selected>${esc(x.assignedSupervisor)}</option>` : ''}</select></div>
+        <div class="form-group"><label class="form-label">Email <span class="muted small">(optional – for discrepancy alerts)</span></label><input class="form-input" type="email" id="uf-email" value="${esc(x.email || '')}"></div>
+        <div class="form-group"><label class="form-label">${isNew ? 'PIN *' : 'New PIN (leave blank to keep the current one)'}</label><div class="pin-row"><input class="form-input mono" id="uf-pin" inputmode="numeric" maxlength="8" value="${pin0}" placeholder="4–8 digits"><button type="button" class="btn btn-secondary btn-sm" id="uf-gen">🎲 New PIN</button></div></div>
+        <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="uf-active"><option value="1" ${x.isActive ? 'selected' : ''}>Active – can sign in</option><option value="0" ${x.isActive ? '' : 'selected'}>Deactivated – cannot sign in</option></select></div>
       </div><div class="form-error hidden" id="uf-err"></div>`,
-      actions: [{ label: 'Cancel' }, { label: 'Save', cls: 'btn-primary', onClick: async () => {
-        try {
-          await HarvestAPI.call('saveUser', { user: { userId: $('#uf-id').value.trim(), name: $('#uf-name').value.trim(), role: $('#uf-role').value, assignedFields: $('#uf-fields').value.trim(), assignedClusters: picked('uf-clusters'), assignedMunicipalities: picked('uf-munis'), assignedSupervisor: $('#uf-sup').value.trim(), email: $('#uf-email').value.trim(), pin: $('#uf-pin').value.trim(), isActive: $('#uf-active').value === '1' } });
-          toast('User saved', 'success'); done();
-        } catch (e) { const er = $('#uf-err'); er.textContent = e.message; er.classList.remove('hidden'); return false; }
+      actions: [{ label: 'Cancel' }, { label: isNew ? 'Register user' : 'Save changes', cls: 'btn-primary', onClick: async () => {
+        const er = $('#uf-err');
+        const role = $('#uf-role').value, help = ROLE_HELP[role] || {};
+        const munis = picked('uf-munis'), clusters = picked('uf-clusters');
+        const fields = role === 'Administrator' || ($('#uf-all').checked && help.area.includes('all')) ? 'ALL' : $('#uf-fields').value.split(',').map((v) => v.trim()).filter(Boolean).join(',');
+        const pin = $('#uf-pin').value.trim();
+        const fail = (m) => { er.textContent = m; er.classList.remove('hidden'); return false; };
+        if (!$('#uf-name').value.trim()) return fail('Enter the full name');
+        if (!$('#uf-id').value.trim()) return fail('Enter a user ID');
+        if (help.need === 'munis' && !munis) return fail('Tick the municipality this Harvest Officer is responsible for');
+        if (help.need === 'clusters' && !clusters && !fields) return fail('Tick the cluster(s) this Supervisor is responsible for');
+        if (pin && !/^\d{4,8}$/.test(pin)) return fail('PIN must be 4–8 digits');
+        const user = { userId: isNew ? $('#uf-id').value.trim().toUpperCase().replace(/\s+/g, '') : x.userId, name: $('#uf-name').value.trim(), role, assignedFields: fields, assignedClusters: clusters, assignedMunicipalities: munis, assignedSupervisor: $('#uf-sup').value.trim(), email: $('#uf-email').value.trim(), pin, isActive: $('#uf-active').value === '1' };
+        try { await HarvestAPI.call('saveUser', { user: Object.assign({ isNew }, user) }); }
+        catch (e) { return fail(e.message); }
+        done();
+        if (pin) handover(user, isNew);
+        else toast('Changes saved', 'success');
+      } }] });
+    const applyRole = () => {
+      const role = $('#uf-role').value, help = ROLE_HELP[role] || { area: ['fields'] };
+      $('#uf-role-help').textContent = help.text || '';
+      const allOn = help.area.includes('all') && $('#uf-all').checked;
+      $$('[data-area]').forEach((el) => {
+        const k = el.dataset.area;
+        const show = help.area.includes(k) && (k === 'all' || !allOn);
+        el.classList.toggle('hidden', !show && !el.dataset.forced);
+      });
+      $('[data-sup]').classList.toggle('hidden', !help.sup);
+    };
+    $('#uf-role').onchange = () => { if ($('#uf-role').value === 'Administrator') $('#uf-all').checked = true; applyRole(); };
+    $('#uf-all').onchange = applyRole;
+    $('#uf-more').addEventListener('toggle', () => { $$('[data-area]').forEach((el) => { if (el.dataset.area !== 'all') { el.dataset.forced = $('#uf-more').open ? '1' : ''; } }); applyRole(); });
+    $('#uf-gen').onclick = () => { $('#uf-pin').value = genPin(); };
+    // existing users: open "other options" automatically if they use a combination not typical for their role
+    if (!isNew) { const help = ROLE_HELP[x.role] || { area: [] }; const used = { munis: !!x.assignedMunicipalities, clusters: !!x.assignedClusters, fields: !!x.assignedFields && !isAllNow }; if (Object.keys(used).some((k) => used[k] && !help.area.includes(k))) $('#uf-more').open = true; }
+    if (isNew && ['Administrator', 'Management'].includes(x.role)) $('#uf-all').checked = true;
+    applyRole();
+    if (isNew) setTimeout(() => $('#uf-name').focus(), 50);
+  }
+  async function handover(user, isNew) {
+    const api = await HarvestDB.getConfig('gasUrl');
+    const link = location.origin + location.pathname + (api ? '?api=' + encodeURIComponent(api) : '');
+    const text = `Harvest OMS ${isNew ? 'account' : 'PIN update'} for ${user.name}\nUser ID: ${user.userId}\nPIN: ${user.pin}\nOpen the app (first time, while online): ${link}`;
+    modal({ title: isNew ? '✓ User registered' : '✓ PIN changed', body: `
+      <p>Give these to <b>${esc(user.name)}</b> (${esc(App.roleLabel(user.role))}). The PIN is not shown again.</p>
+      <div class="handover"><div><span>User ID</span><b class="mono">${esc(user.userId)}</b></div><div><span>PIN</span><b class="mono">${esc(user.pin)}</b></div></div>
+      <p class="small muted">Setup link – opens the app already connected to your backend. They must open it and sign in once while online; after that it also works offline.</p>
+      <div class="mono tiny break link-box">${esc(link)}</div>`,
+      actions: [{ label: 'Close' }, { label: '📋 Copy details', cls: 'btn-primary', onClick: async () => {
+        try { await navigator.clipboard.writeText(text); toast('Copied – paste it into a message', 'success'); }
+        catch (e) { toast('Copy not allowed here – write the details down', 'warn'); }
+        return false;
       } }] });
   }
   function mdModal(x, done) {
