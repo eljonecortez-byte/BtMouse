@@ -225,11 +225,11 @@
   /** Is a master-data item inside the signed-in user's area? (municipality → cluster → field, via Master Data parent) */
   App.inScope = function (cat, item) {
     const u = App.user;
-    if (!u) return true;
+    if (!u || u.role === 'Administrator') return true;
     const up = (v) => String(v || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
     const F = up(u.assignedFields), Cl = up(u.assignedClusters), M = up(u.assignedMunicipalities);
     if ([F, Cl, M].some((l) => l.includes('ALL') || l.includes('*'))) return true;
-    if (!F.length && !Cl.length && !M.length) return true;
+    if (!F.length && !Cl.length && !M.length) return !['Supervisor', 'HarvestOfficer'].includes(u.role);   // a supervisor/officer with no area sees no fields
     const clusters = App.mdList('clusters');
     const cItem = (k) => clusters.find((c) => c.key.toUpperCase() === String(k).toUpperCase() || c.value.toUpperCase() === String(k).toUpperCase());
     const clusterOk = (k) => { const ci = cItem(k); const keys = [String(k).toUpperCase()].concat(ci ? [ci.key.toUpperCase(), ci.value.toUpperCase()] : []); return keys.some((x) => Cl.includes(x)) || !!(ci && M.includes(String(ci.parent).toUpperCase())); };
@@ -241,9 +241,14 @@
   };
   App.mdScoped = function (cat) {
     const l = App.mdList(cat);
+    if (['tapperNames', 'caretakerNames'].includes(cat)) {
+      // people are linked to a field (Parent = field code): keep those in the user's fields, plus anyone not yet linked
+      const fields = App.mdList('fieldCodes');
+      const fItem = (k) => fields.find((f) => f.key.toUpperCase() === String(k).toUpperCase() || f.value.toUpperCase() === String(k).toUpperCase());
+      return l.filter((i) => { if (!i.parent) return true; const f = fItem(i.parent); return f ? App.inScope('fieldCodes', f) : true; });
+    }
     if (!['fieldCodes', 'clusters', 'municipalities'].includes(cat)) return l;
-    const s = l.filter((i) => App.inScope(cat, i));
-    return s.length ? s : l;
+    return l.filter((i) => App.inScope(cat, i));   // never fall back to the full list – a scoped user only sees their own area
   };
   App.scopeText = function () { const u = App.user || {}; return u.scopeLabel || (u.assignedFields ? 'Fields: ' + u.assignedFields : 'Own records'); };
   App.mdLabel = function (cat, key) { const i = App.mdList(cat).find((x) => x.key === key); return i ? i.value : key; };
