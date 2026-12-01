@@ -1,0 +1,361 @@
+# Harvest OMS – Setup Guide
+
+This guide takes you from nothing to a working Harvest OMS app on staff phones, connected to your Google Sheets.
+No programming is needed. Just follow the steps in order.
+
+**Time needed:** about 45 minutes.
+
+**You need:**
+- A **Google account** that will own the database. Use a company account that won't be deleted (not a personal one that might leave with an employee).
+- A **GitHub account** (free): <https://github.com/signup>.
+- The Harvest OMS files from the `Harvest` folder.
+- The links to your **sap data** Google Sheet and your **billing summary** Google Sheet.
+
+### How the pieces fit together
+
+```
+ Staff phones / computers                 Google (your account)
+┌───────────────────────────┐          ┌─────────────────────────────────┐
+│  Harvest OMS app           │  ──────► │  Apps Script (Code.gs)          │
+│  (hosted on GitHub Pages)  │  ◄────── │   = the "backend"               │
+│  works offline, syncs      │          │        │                        │
+└───────────────────────────┘          │        ▼                        │
+                                        │  Harvest OMS Database (Sheet)  │ ← forms, users, targets…
+                                        │  Sap data Sheet(s)   (read)     │ ← your existing sheet
+                                        │  Billing summary Sheet (read)  │ ← your existing sheet
+                                        └─────────────────────────────────┘
+```
+
+- **GitHub Pages** hosts the app: the screens people use.
+- **Apps Script** is the backend. It saves form submissions to the database sheet and reads your sap and billing sheets.
+- **Your existing sap and billing sheets are never changed.** The app only reads them.
+
+---
+
+## Part A – Create the database and backend (Google)
+
+### A1. Create the database spreadsheet
+
+1. Go to <https://sheets.google.com> and click **Blank spreadsheet**.
+2. Name it **Harvest OMS Database** (top-left).
+3. Go to **File → Settings**:
+   - **Locale:** Philippines
+   - **Time zone:** (GMT+08:00) Manila
+   - Click **Save settings**.
+
+### A2. Add the backend code
+
+1. In the same spreadsheet, click **Extensions → Apps Script**. A new tab opens.
+2. Rename the project (top-left, "Untitled project") to **Harvest OMS Backend**.
+3. Click the gear icon **Project Settings** on the left:
+   - Set **Time zone** to **(GMT+08:00) Manila**.
+   - Tick **Show "appsscript.json" manifest file in editor**.
+4. Click the **< > Editor** icon on the left and open **Code.gs**.
+5. **Delete everything** in it. Then open the `Code.gs` file from the Harvest folder (Notepad works), copy **all** of it, and paste it in.
+6. Click the **💾 Save** icon.
+
+> Check: open `appsscript.json` in the editor. It should contain `"timeZone": "Asia/Manila"`. If it shows another zone, change it to `Asia/Manila` and save.
+
+### A3. Create the database tabs
+
+1. At the top of the editor, choose **setupSystem** in the function dropdown (next to **▷ Run**).
+2. Click **▷ Run**.
+3. The first time, Google asks for permission:
+   1. Click **Review permissions** and choose your account.
+   2. If you see **"Google hasn't verified this app"**, click **Advanced → Go to Harvest OMS Backend (unsafe)**. This is normal for your own script.
+   3. Click **Allow**.
+4. Wait for **"Execution completed"** in the log at the bottom.
+5. Go back to the spreadsheet tab. You should now see tabs such as *OperationalPalm, Enrollment, MasterData, Users, DataSources, PriceRates, SapTargets…*
+
+### A4. (Optional) Load sample dropdown values
+
+`seedMasterData` fills the **MasterData** tab with **example** values (FC-001…, "Supervisor One", Mati City…). These are useful to try the app, but they're not your real data.
+
+- **To try the app first:** run `seedMasterData` the same way as A3. Delete the sample rows from the MasterData tab before go-live.
+- **To go straight to real data:** skip this step. You'll fill in Master Data in Part E.
+
+### A5. Create the administrator account
+
+1. Choose **createDefaultUsers** and click **▷ Run**.
+2. The **Execution log** shows something like:
+   `Initial accounts (write these PINs down, then change them): {"ADMIN":"483920"}`
+3. **Write down that PIN.** You'll sign in with User ID **ADMIN** and that PIN.
+
+> Lost it later? Choose **resetAdminPin** in the function dropdown and click **▷ Run**. A new ADMIN PIN appears in the Execution log.
+
+### A6. Publish the backend (deploy as a web app)
+
+1. Click the blue **Deploy → New deployment** button (top-right).
+2. Click the gear ⚙ next to "Select type" and choose **Web app**.
+3. Fill in:
+   - **Description:** Harvest OMS v2.2
+   - **Execute as:** **Me** (your email)
+   - **Who has access:** **Anyone**. Not "Anyone with Google account": staff phones aren't signed in to Google. The app has its own user ID + PIN sign-in.
+4. Click **Deploy** and allow access again if asked.
+5. Copy the **Web app URL**. It looks like:
+   `https://script.google.com/macros/s/AKfy…long…code/exec`
+   Save it somewhere; you'll paste it into the app in Part C.
+
+### A7. Test the backend
+
+Paste the Web app URL into your browser's address bar. You should see text like:
+
+```
+{"success":true,"data":{"status":"ok","app":"Harvest OMS","version":"2.2.0",…}
+```
+
+If you see a Google sign-in page or "access denied" instead, redo A6 and make sure **Who has access = Anyone**.
+
+---
+
+## Part B – Put the app on GitHub Pages
+
+### B1. Create the repository
+
+1. Sign in at <https://github.com> and click **+ → New repository** (top-right).
+2. **Repository name:** `harvest-oms`. This becomes part of the web address.
+3. Choose **Public**. GitHub Pages is free for public repositories; private ones need a paid plan.
+   This is safe: no passwords or data are in these files. The data stays in your Google account, and the backend URL is not in the code.
+4. Click **Create repository**.
+
+### B2. Upload the files
+
+1. On the new repository page, click **uploading an existing file**, or **Add file → Upload files**.
+2. From your Harvest folder, drag in **these** files:
+
+   | Upload ✅ | Don't upload ❌ |
+   |---|---|
+   | `index.html`, `styles.css`, `db.js`, `app.js`, `forms.js`, `pages.js`, `sap.js`, `insights.js` | `Code.gs` (it lives in Apps Script) |
+   | `service-worker.js`, `manifest.json` | `_backup_v1` folder |
+   | the whole **`icons`** folder (drag the folder itself) | `mockup` folder, `Claude outputs` folder |
+   | `README.md`, `SETUP-GUIDE.md` | |
+
+3. Scroll down and click **Commit changes**.
+4. Check that the repository shows the files **at the top level**, with `index.html` next to `app.js`, and an `icons` folder containing 6 files.
+   - If everything ended up inside a `Harvest/` folder, delete it and upload again, dragging the **files**, not the folder that contains them.
+
+### B3. Turn on GitHub Pages
+
+1. In the repository, click **Settings → Pages** (left menu).
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Set **Branch** to **main**, with folder **/ (root)**, and click **Save**.
+4. Wait 1–2 minutes and refresh the page. A box appears: **"Your site is live at `https://<your-username>.github.io/harvest-oms/`"**.
+5. Open that link. You should see the Harvest OMS sign-in screen with the palm logo.
+
+---
+
+## Part C – Connect the app to the backend
+
+1. On the sign-in screen, tap **⚙️ Backend URL settings**.
+2. Paste the **Web app URL** from A6, tap **Test**, and wait for **"✓ Connected – server version 2.2.0"**. Then tap **Save**.
+3. Sign in with **ADMIN** and the PIN from A5.
+4. **Change the admin PIN now:** go to **Settings → Administration → Users**, tap **Edit** on ADMIN, type a new 4–8 digit PIN, and tap **Save**.
+
+### Make a one-tap setup link for staff
+
+So staff don't have to paste the long backend URL, send them this link (all on one line):
+
+```
+https://<your-username>.github.io/harvest-oms/?api=<paste the Web app URL here>
+```
+
+Opening it once saves the backend URL on their phone automatically.
+
+---
+
+## Part D – Connect your existing Google Sheets (sap data and billing summary)
+
+The app reads your sheets. You add each one under **Data sources**.
+
+### D1. Give the backend permission to read the sheet
+
+- **If the sap and billing sheets are owned by the same Google account as the database:** nothing to do.
+- **If someone else owns them:** open each sheet, click **Share**, and add the email of the account that owns Harvest OMS Backend as a **Viewer**. Viewer is enough, because the app never edits them.
+
+### D2. Add the sap data sheet
+
+1. In the app: **Settings → Administration → Data sources → ＋ Add sheet**.
+2. Fill in:
+
+   | Field | What to enter |
+   |---|---|
+   | Type | **sap – sap production** |
+   | Name | e.g. `Sap data 2026` |
+   | Spreadsheet link or ID | paste the full link from the browser address bar |
+   | Tab name | the tab that holds the data (e.g. `Sap Data`). Leave blank if it's the first tab |
+   | Date column | `harvest_date` (or `collection_date` if you report by collection day) |
+   | Date order | **DMY** (02/11/2026 = 2 November) |
+   | Quantity column | leave blank; it's found automatically |
+
+3. Tap **Test sheet** and check the green box. It should show:
+   - **rows read** (and how many were skipped)
+   - **Quantity:** your sap amount column, and whether it is in **kg** or **L**
+   - **Field:** `field(s)_code` · **Cluster:** `cluster_no.` · **Date:** `harvest_date`
+   - a table of the first 5 rows with the right dates, names and amounts
+4. If it looks right, tap **Save**.
+
+> If your sap amount is in **liters** and you want kg, enter **kg per liter** (e.g. `1.05`).
+> If the test picked the wrong amount column, type that column's exact header into **Quantity column**.
+
+**More than one sap sheet?** (e.g. one per year, or per area.) Add each one the same way; they are added together. **Don't add the same rows twice**, or the totals will double.
+
+### D3. Add the billing summary sheet
+
+1. **Data sources → ＋ Add sheet** again.
+2. Fill in:
+   - **Type:** **billing – billing / payroll**
+   - **Name:** `Billing summary`
+   - **Link:** your billing summary sheet
+   - **Tab name:** the tab with the weekly rows
+   - **Date column:** leave as is. This sheet has no date column, so the app uses **Cut-off** ("Nov 9 - Nov 15, 2026") and **Week No.** automatically.
+3. Tap **Test sheet**. You should see:
+   - **Quantity:** `Total Sap (kg)` · **Cluster:** `All` · **Date:** `Cut-off (weekly billing periods)`
+   - **Sap payable:** `Sap Payable` · **Total:** `Total Amount`
+   - sample rows with dates like `2026-11-09` for "Nov 9 - Nov 15, 2026"
+4. Tap **Save**.
+
+### D4. Add your field codes and clusters to Master Data automatically
+
+1. Go back to the **Apps Script** tab.
+2. Choose **importSapFieldsToMasterData** and click **▷ Run**.
+3. The log says how many field codes and clusters were added to the **MasterData** tab.
+
+### D5. Link each cluster to its municipality (important)
+
+Open the **MasterData** tab in the database spreadsheet. For every row with category **clusters**, type the **municipality** in the **parent** column:
+
+| key | value | category | sortOrder | isActive | parent |
+|---|---|---|---|---|---|
+| Cluster 01 | Cluster 01 | clusters | 1 | TRUE | **Rizal** |
+| Cluster 07 | Cluster 07 | clusters | 7 | TRUE | **Bataraza** |
+| Cluster 09 | Cluster 09 | clusters | 9 | TRUE | **Bataraza** |
+
+Also add each municipality once, with category **municipalities** (e.g. `Rizal`, `Bataraza`).
+
+This link drives:
+- municipality totals in Sap Production and Sap Billing
+- what each **Harvest Officer** can see (their municipality = every cluster whose parent is that municipality)
+
+If you skip it, sap shows up under **"Unassigned"** and Harvest Officers see nothing.
+
+---
+
+## Part E – Master data, users, targets and prices
+
+### E1. Master Data (the dropdown lists)
+
+Edit it in the **MasterData** tab, or in the app under **Settings → Administration → Master data**.
+Each row is one dropdown choice: `key` (saved value) · `value` (label shown) · `category` · `sortOrder` · `isActive` · `parent`.
+
+| category | Used in | parent (optional) |
+|---|---|---|
+| municipalities | Nipa request, filters | – |
+| clusters | requests, filters, areas | **municipality** |
+| fieldCodes | every form | **cluster** |
+| tapperNames | Operational Palm | field code (warns if a tapper is reported in another field) |
+| caretakerNames | Operational Palm, billing (marks caretakers) | field code |
+| haulerNames, supervisors, categories | Operational Palm, requests | – |
+| tapperStatuses | Operational Palm (Tapper Status) | **Active** or **Left** (Left = tapper has left) |
+| enrollmentTypes, enrollmentStatuses | Enrollment | – |
+| itemCodes, inventoryStatuses | Weekly Inventory, Material Request | – |
+| droppingPoints | Nipa / Ladder request | municipality |
+| requestCategories, nipaCategories, purposes, requestedBy | requests | – |
+
+To remove a choice, set **isActive** to `FALSE` instead of deleting it, so old records keep their value.
+After changing Master Data, tap **Settings → ⟳ Refresh master data** in the app. Phones pick it up the next time they're online.
+
+### E2. Create user accounts
+
+In the app: **Settings → Administration → Users → ＋ Add user**.
+
+| Person | Role | Area to tick |
+|---|---|---|
+| Head office / you | Administrator | type `ALL` in field codes |
+| Managers | Management | `ALL` (or one municipality) |
+| **Harvest Officer** | Harvest Officer | **one municipality** |
+| **Supervisor** | Supervisor | **their cluster(s)** |
+| Field staff | Field Personnel | their cluster (or field codes) + their supervisor's user ID |
+| Tappers / caretakers (if they use the app) | Tapper / Caretaker | their field code |
+
+- Give each person a **User ID** (e.g. `SUP-C07`) and a **4–8 digit PIN**, and tell them both.
+- Each account only ever sees its own area. A field added later under a cluster is automatically visible to that cluster's supervisor and municipality's Harvest Officer.
+- Add an **email** for supervisors and Harvest Officers if they should get discrepancy alerts.
+
+### E3. Sap targets
+
+**Sap Production → 🎯 Targets → ＋ Add target.** Administrators, Management and Harvest Officers (for their own municipality) can do this.
+
+- **Level:** field / cluster / municipality / area / overall.
+- **Target:** kg **per day, week, month or year**.
+- A cluster or municipality without its own target uses the **sum of its fields**.
+- When a target changes, add a new one with a later **Effective from** date.
+
+### E4. Price rates (only if needed)
+
+Your billing summary already has **Sap Payable** and **Total Amount**, so **no price rates are needed**. Use **Sap Billing → 💲 Price rates** only for a sheet that has kg but no amounts.
+
+---
+
+## Part F – Phones and offline use
+
+1. Each person opens the setup link from Part C (or the GitHub Pages address) **while online**.
+2. Install the app:
+   - **Android (Chrome):** tap **Install** in the app header, or ⋮ menu → **Install app / Add to Home screen**.
+   - **iPhone (Safari):** tap **Share → Add to Home Screen**.
+3. **Sign in once while online.** This downloads the dropdown lists and lets them sign in offline afterwards.
+4. From then on, forms work with no signal. Reports are saved on the phone and **sync automatically** when the connection returns. The **Sync Center** shows what's still waiting.
+
+> Each phone must be online for the first sign-in, and again after you change Master Data.
+
+---
+
+## Part G – Updating later
+
+**When `Code.gs` changes:**
+1. Paste the new code into Apps Script and save.
+2. Click **Deploy → Manage deployments**, then the ✏️ pencil on your deployment.
+3. Set **Version: New version** and click **Deploy**.
+
+This **keeps the same URL**, so nothing changes on the phones. Don't use "New deployment", because that creates a new URL. If the update needs new permissions, run `setupSystem` once from the editor.
+
+**When the app files (`.js`, `.html`, `.css`) change:**
+1. In GitHub, go to **Add file → Upload files**, drag in the changed files, and **Commit changes**.
+2. Phones get the new version on their next online visit. Open the app twice, or close and reopen it.
+
+> Tip: when you upload new app files, also change `CACHE_VERSION` at the top of `service-worker.js` (e.g. `'v2.2.0'` → `'v2.2.1'`). Every phone then refreshes all files at once.
+
+---
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| "Unexpected response from server" when testing the backend URL | Deployment access isn't **Anyone**, or you're using an old URL. Redo A6, or use Manage deployments → Edit → New version. |
+| "Authentication required" / "Session expired" | Sign in again (Settings → Renew session). Records on the phone are kept. |
+| "Cannot open …" on Test sheet | Wrong link, or the sheet isn't shared with the backend owner (D1). |
+| "columns not found …" on Test sheet | The headers differ. The message lists the headers it saw. Type the right one into **Quantity column** or **Date column**. |
+| Dates are a month off (e.g. Feb instead of Nov) | Set **Date order** to DMY (or MDY) in the data source. |
+| Sap or billing shows "Unassigned" municipality | Fill in the cluster's **parent** in MasterData (D5). |
+| A Harvest Officer or Supervisor sees nothing | Their area isn't ticked (E2), or clusters have no municipality parent (D5). |
+| Dropdowns say "No options – download master data" | Go online and tap **Settings → ⟳ Refresh master data**. |
+| "Sap per palm" is blank for a field | That field has no **Operational Palm** report yet, or its code differs from the sap sheet. |
+| Totals look doubled | The same rows were added as two sources of the same type. Deactivate one in Data sources. |
+| Red "Sync failed" on a phone | Open **Sync Center** and tap **Retry failed**. The record is never lost. |
+| Staff don't see a new app version | Close and reopen the app while online. Bump `CACHE_VERSION` next time (Part G). |
+
+---
+
+## Go-live checklist
+
+- [ ] Database spreadsheet and Apps Script are in Manila time zone (A1, A2)
+- [ ] `setupSystem` ran; ADMIN PIN written down **and changed** (A3, A5, C)
+- [ ] Web app deployed with **Who has access: Anyone**; URL tested in a browser (A6, A7)
+- [ ] App is live on GitHub Pages and connected to the backend (B, C)
+- [ ] Sap sheet(s) and billing summary added and **Test sheet** looks right (D2, D3)
+- [ ] Field codes imported; every cluster has its municipality as parent (D4, D5)
+- [ ] Sample master data removed (if you ran `seedMasterData`)
+- [ ] Tapper names in the sap sheet, billing sheet and Operational Palm match exactly
+- [ ] Users created: Harvest Officers (municipality), Supervisors (cluster), field staff (E2)
+- [ ] Targets entered (E3)
+- [ ] One week's **Total Amount** in Sap Billing matches your billing sheet
+- [ ] Tested on one phone: install, sign in, go offline, submit a report, go online, and it syncs (F)
