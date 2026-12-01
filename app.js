@@ -187,7 +187,7 @@
     if ((forceOnline || App.online) && App.state.session && App.state.session.token) {
       try {
         const md = await HarvestAPI.call('getMasterData', {}, { timeout: 30000 });
-        const val = { items: md.items, version: md.version, downloadedAt: new Date().toISOString() };
+        const val = { items: md.items, version: md.version, downloadedAt: new Date().toISOString(), issues: md.issues || null, inactive: md.inactive || 0 };
         await HarvestDB.setConfig('masterData', val);
         App.state.md = val;
         try {
