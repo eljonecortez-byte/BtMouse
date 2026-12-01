@@ -228,7 +228,9 @@
     if (f.type === 'select') {
       const list = App.mdScoped(f.source);
       if (!list.length) {
-        input = `<select class="form-input" name="${id}" disabled><option value="">No options – download master data</option></select>`;
+        const scoped = ['fieldCodes', 'clusters', 'municipalities'].includes(f.source) && App.mdList(f.source).length;
+        input = `<select class="form-input" name="${id}" disabled><option value="">${scoped ? 'None in your area' : 'No options – download master data'}</option></select>`
+          + (scoped ? `<div class="form-hint text-warn">Your account's area (${esc(App.scopeText())}) has no matching ${esc(f.label)} in Master Data. Ask the administrator to check your cluster in Settings → Users.</div>` : '');
       } else {
         input = `<select class="form-input" name="${id}" data-source="${f.source}" ${f.parentField ? `data-parent="${(prefix || '') + f.parentField}"` : ''}><option value="">Select ${esc(f.label.replace(/\s*\(.*\)/, ''))}…</option>${list.map((o) => `<option value="${esc(o.key)}" data-parent="${esc(o.parent || '')}" ${o.key === v ? 'selected' : ''}>${esc(o.value)}</option>`).join('')}</select>`;
       }
@@ -329,7 +331,7 @@
         let visible = 0;
         $$('option', s).forEach((o) => {
           if (!o.value) return;
-          const show = !pv || !o.dataset.parent || o.dataset.parent === pv;
+          const show = !pv || !o.dataset.parent || o.dataset.parent.toUpperCase() === pv.toUpperCase();
           o.hidden = !show; o.disabled = !show;
           if (show) visible++;
           if (!show && o.selected) s.value = '';
