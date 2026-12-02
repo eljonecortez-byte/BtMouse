@@ -65,8 +65,12 @@
   FX.setTheme = (t) => { write('harvest.theme', t); FX.applyTheme(); };
   FX.setEffects = (m) => { write('harvest.fx', m); FX.setMode(m); };
   // ---- background photos ----
-  const BGS = { sunrise: './backgrounds/bg-sunrise.jpg', lush: './backgrounds/bg-lush.jpg', aerial: './backgrounds/bg-aerial.jpg', sunset: './backgrounds/bg-sunset.jpg', fronds: './backgrounds/bg-fronds.jpg' };
-  FX.BACKGROUNDS = [['none', 'None'], ['sunrise', 'Golden Sunrise'], ['lush', 'Lush Green Farm'], ['aerial', 'Aerial Plantation'], ['sunset', 'Sunset Palms'], ['fronds', 'Fresh Fronds']];
+  const BGS = { sunrise: './backgrounds/bg-sunrise.jpg', grove: './backgrounds/bg-grove.jpg', 'golden-rows': './backgrounds/bg-golden-rows.jpg', twilight: './backgrounds/bg-twilight.jpg',
+    valley: './backgrounds/bg-valley.jpg', rain: './backgrounds/bg-rain.jpg', lush: './backgrounds/bg-lush.jpg', aerial: './backgrounds/bg-aerial.jpg', sunset: './backgrounds/bg-sunset.jpg', fronds: './backgrounds/bg-fronds.jpg' };
+  FX.BACKGROUNDS = [['none', 'None'], ['sunrise', 'Golden Sunrise'], ['grove', 'Sunrise Grove'], ['golden-rows', 'Golden Rows'], ['twilight', 'Twilight Plantation'], ['valley', 'River Valley'],
+    ['rain', 'Rainy Morning'], ['lush', 'Lush Green Farm'], ['aerial', 'Aerial Plantation'], ['sunset', 'Sunset Palms'], ['fronds', 'Fresh Fronds']];
+  // tall photos: which part to keep on wide screens (sky + sun for the sunsets)
+  const POS = { twilight: 'center 22%', 'golden-rows': 'center 24%', grove: 'center 35%', valley: 'center 30%', rain: 'center 45%' };
   FX.bgUrl = (k) => BGS[k] || '';
   FX.bgPrefs = () => ({ bg: read('harvest.bg', 'sunrise'), strength: read('harvest.bgStrength', 'medium'), custom: read('harvest.bgCustom', '') });
   FX.applyBg = () => {
@@ -75,6 +79,7 @@
     if (!url) { b.classList.remove('has-bg'); return; }
     ['bg-layer', 'bg-veil'].forEach((id) => { if (!document.getElementById(id)) { const d = document.createElement('div'); d.id = id; b.prepend(d); } });
     b.style.setProperty('--bg-img', 'url("' + url + '")');
+    b.style.setProperty('--bg-pos', POS[p.bg] || 'center');
     b.classList.add('has-bg');
     b.classList.toggle('bg-subtle', p.strength === 'subtle'); b.classList.toggle('bg-vivid', p.strength === 'vivid');
   };
