@@ -37,6 +37,8 @@
         sel('enrollType', 'Enrollment Type', 'enrollmentTypes'), { name: 'name', label: 'Full Name', type: 'text', required: true, maxlength: 120, autocomplete: 'off' },
         { name: 'birthday', label: 'Birthday', type: 'date', required: true, maxToday: true }, sel('fieldCode', 'Field Code', 'fieldCodes'),
         sel('enrollStatus', 'Status', 'enrollmentStatuses'), sel('supervisor', 'Supervisor', 'supervisors'),
+        { name: 'barangay', label: 'Barangay', type: 'text', required: false, maxlength: 80, placeholder: 'Shown on the Tapper ID' },
+        { name: 'dateStarted', label: 'Date Started', type: 'date', required: false, maxToday: true, hint: 'Shown on the Tapper ID. Leave blank to use today.' },
         { name: 'photoUrl', label: 'Picture / Photo', type: 'photo', required: true },
         { name: 'signatureUrl', label: 'E-Signature', type: 'signature', required: true }
       ]
