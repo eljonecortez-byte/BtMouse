@@ -22,9 +22,10 @@ harvest-oms/                ← GitHub repository root (upload everything below)
 ├── pages.js                Dashboards, history, sync center, supervisor, discrepancy, management, settings
 ├── sap.js                  Sap Production page: targets, charts, summary, yield ranking
 ├── insights.js             Tapper Insights + Sap Billing pages
+├── idcard.js               Tapper ID cards: preview, printing, print log, Tapper ID Management (admin)
 ├── service-worker.js       Offline caching + background sync
 ├── manifest.json           PWA install settings
-├── icons/                  icon.svg, icon-192.png, icon-512.png, icon-maskable-512.png,
+├── icons/                  icon-192.png, icon-512.png, icon-maskable-512.png,
 │                           apple-touch-icon.png, favicon-32.png
 └── README.md
 
