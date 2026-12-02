@@ -311,6 +311,7 @@
       rec.serverConfirmed = true;
       rec.serverTs = res.syncTs; rec.serverRecordId = res.recordId; rec.serverRefNo = res.refNo;
       rec.recordStatus = res.recordStatus; rec.serverDiscrepancies = res.discrepancies || [];
+      if (res.tapperId) rec.tapperId = res.tapperId;
       rec.syncStatus = res.needsReview ? STATUS.REVIEW : STATUS.SYNCED;
       rec.lastError = res.needsReview ? 'Received by server and flagged for supervisor review' : null;
       stamp(rec, res.duplicate ? 'Server already had this transaction – confirmed, not duplicated' : 'Confirmed by server', res.refNo);
