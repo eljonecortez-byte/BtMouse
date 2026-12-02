@@ -714,7 +714,7 @@
     try {
       if (adminState.tab === 'users') {
         const r = await HarvestAPI.call('listUsers', {});
-        const areaOf = (x) => [x.assignedMunicipalities && 'Municipality: ' + x.assignedMunicipalities, x.assignedClusters && 'Cluster: ' + x.assignedClusters, x.assignedFields && (x.assignedFields.toUpperCase() === 'ALL' ? 'All areas' : 'Fields: ' + x.assignedFields)].filter(Boolean).join(' · ') || 'No area';
+        const areaOf = (x) => x.areaLabel || [x.assignedMunicipalities && 'Municipality: ' + x.assignedMunicipalities, x.assignedClusters && 'Cluster: ' + x.assignedClusters, x.assignedFields && (x.assignedFields.toUpperCase() === 'ALL' ? 'All areas' : 'Fields: ' + x.assignedFields)].filter(Boolean).join(' · ') || 'No area';
         const counts = {}; r.users.forEach((x) => { counts[x.role] = (counts[x.role] || 0) + 1; });
         box.innerHTML = `<div class="users-bar"><button class="btn btn-primary" id="u-add">＋ Add user</button>
             <input class="form-input" id="u-search" placeholder="Search name or user ID" value="${esc(adminState.uSearch || '')}">
@@ -727,7 +727,7 @@
           $('#u-list', box).innerHTML = list.map((x) => `<div class="user-card ${x.isActive ? '' : 'inactive'}" data-edit-user="${esc(x.userId)}" role="button" tabindex="0">
               <div class="user-avatar sm">${esc(String(x.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</div>
               <div class="user-main"><div><b>${esc(x.name)}</b> <span class="mono small muted">${esc(x.userId)}</span></div>
-                <div class="small">${esc(areaOf(x))}${x.assignedSupervisor ? ` · reports to <b>${esc(x.assignedSupervisor)}</b>` : ''}</div></div>
+                ${x.areaProblem ? `<div class="small text-err">⚠ ${esc(x.areaProblem)}</div>` : ''}<div class="small">${esc(areaOf(x))}${x.assignedSupervisor ? ` · reports to <b>${esc(x.assignedSupervisor)}</b>` : ''}</div></div>
               <div class="user-side"><span class="badge role-${esc(x.role)}">${esc(App.roleLabel(x.role))}</span>${x.isActive ? '' : '<span class="badge badge-red">Deactivated</span>'}</div></div>`).join('') || '<p class="muted">No users match.</p>';
           $$('[data-edit-user]', box).forEach((c) => c.onclick = () => open(r.users.find((x) => x.userId === c.dataset.editUser)));
         };
@@ -763,7 +763,15 @@
         $('#r-add', box).onclick = () => ruleModal({}, () => drawAdmin(root));
         $$('[data-rule]', box).forEach((x) => x.onclick = () => ruleModal(b.rules.find((r) => r.ruleId === x.dataset.rule), () => drawAdmin(root)));
       }
-    } catch (e) { box.innerHTML = `<p class="text-err">${esc(e.message)}</p>`; }
+    } catch (e) {
+      if (e.kind === 'forbidden') {
+        // the account's role was changed (e.g. to Supervisor) after this device signed in – pick up the new role
+        box.innerHTML = '<p class="text-warn">This account no longer has Administrator access. Updating your role…</p>';
+        const r = App.refreshSession ? await App.refreshSession() : null;
+        box.innerHTML = `<p class="text-err">Administration is only for Administrators. This account (<b>${esc(App.user && App.user.userId || '')}</b>) is <b>${esc(App.roleLabel(r && r.user ? r.user.role : (App.user || {}).role))}</b>.</p>
+          <p class="small muted">If this should be an administrator account, change its <b>role</b> to <b>Administrator</b> in the Users tab of the Google Sheet (or ask another administrator), then sign out and sign in again.</p>`;
+      } else box.innerHTML = `<p class="text-err">${esc(e.message)}</p>`;
+    }
     box.classList.remove('loading-inline');
   }
   const ROLE_HELP = {
@@ -792,6 +800,7 @@
         <div class="form-group"><label class="form-label">User ID * <span class="muted small">(what they type to sign in)</span></label><input class="form-input" id="uf-id" value="${esc(x.userId || '')}" ${isNew ? '' : 'disabled'} placeholder="e.g. SUP-C01" autocapitalize="characters"></div>
       </div>
       <div class="area-box"><div class="area-title">Area – what this person can see</div>
+        <div id="uf-suggest"></div>
         <div class="form-group" data-area="all"><label class="check-chip big"><input type="checkbox" id="uf-all" ${isAllNow || (isNew && ['Administrator', 'Management'].includes(x.role || '')) ? 'checked' : ''}> All municipalities, clusters and fields</label></div>
         <div class="form-group" data-area="munis"><label class="form-label">Municipality</label>${checks('uf-munis', (lists.municipalities || []).map((m) => ({ key: m, label: m })), x.assignedMunicipalities)}</div>
         <div class="form-group" data-area="clusters"><label class="form-label">Cluster(s)</label>${checks('uf-clusters', (lists.clusters || []).map((c) => ({ key: c.key, label: c.value + (c.municipality ? ' · ' + c.municipality : '') })), x.assignedClusters)}</div>
@@ -838,6 +847,25 @@
     $('#uf-all').onchange = applyRole;
     $('#uf-more').addEventListener('toggle', () => { $$('[data-area]').forEach((el) => { if (el.dataset.area !== 'all') { el.dataset.forced = $('#uf-more').open ? '1' : ''; } }); applyRole(); });
     $('#uf-gen').onclick = () => { $('#uf-pin').value = genPin(); };
+    // fields that make up whole clusters → offer to assign the cluster instead (new fields in that cluster are then included automatically)
+    const suggest = () => {
+      const box = $('#uf-suggest'); if (!box) return;
+      const fl = $('#uf-fields').value.split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
+      if (!fl.length || fl.includes('ALL')) { box.innerHTML = ''; return; }
+      const fields = App.mdList('fieldCodes'), cls = lists.clusters || [];
+      const clOf = (f) => cls.find((c) => [c.key, c.value].map((v) => String(v).toUpperCase()).includes(String(f.parent || '').toUpperCase()));
+      const whole = cls.filter((c) => { const fs = fields.filter((f) => clOf(f) === c); return fs.length && fs.every((f) => fl.includes(f.key.toUpperCase())); });
+      if (!whole.length) { box.innerHTML = ''; return; }
+      const covered = fields.filter((f) => whole.includes(clOf(f))).map((f) => f.key.toUpperCase());
+      box.innerHTML = `<div class="banner banner-info small">These ${covered.filter((k) => fl.includes(k)).length} field codes are all of <b>${esc(whole.map((c) => c.value).join(', '))}</b>. Assign the cluster instead – new fields added to it later are included automatically.
+        <div class="btn-row"><button type="button" class="btn btn-primary btn-sm" id="uf-use-cl">Use ${esc(whole.map((c) => c.value).join(', '))} instead</button></div></div>`;
+      $('#uf-use-cl').onclick = () => {
+        whole.forEach((c) => { const i = document.querySelector('#uf-clusters input[value="' + CSS.escape(c.key) + '"]'); if (i) i.checked = true; });
+        $('#uf-fields').value = fl.filter((k) => !covered.includes(k)).join(', ');
+        box.innerHTML = '<div class="banner banner-ok small">✓ Cluster ticked and field list cleared. Tap <b>Save changes</b> to keep it.</div>';
+      };
+    };
+    suggest(); $('#uf-fields').addEventListener('input', suggest);
     // existing users: open "other options" automatically if they use a combination not typical for their role
     if (!isNew) { const help = ROLE_HELP[x.role] || { area: [] }; const used = { munis: !!x.assignedMunicipalities, clusters: !!x.assignedClusters, fields: !!x.assignedFields && !isAllNow }; if (Object.keys(used).some((k) => used[k] && !help.area.includes(k))) $('#uf-more').open = true; }
     if (isNew && ['Administrator', 'Management'].includes(x.role)) $('#uf-all').checked = true;
