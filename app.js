@@ -249,7 +249,8 @@
       const fItem = (k) => fields.find((f) => f.key.toUpperCase() === String(k).toUpperCase() || f.value.toUpperCase() === String(k).toUpperCase());
       // a field code that isn't in Master Data → only users who see all areas get that person
       const seesAll = App.inScope('fieldCodes', { key: '\u0000none', parent: '' });
-      return l.filter((i) => { if (!i.parent) return true; const f = fItem(i.parent); return f ? App.inScope('fieldCodes', f) : seesAll; });
+      // a supervisor / Harvest Officer only gets people linked to a field in their area; people with no field go to admins only
+      return l.filter((i) => { if (!i.parent) return seesAll; const f = fItem(i.parent); return f ? App.inScope('fieldCodes', f) : seesAll; });
     }
     if (!['fieldCodes', 'clusters', 'municipalities'].includes(cat)) return l;
     return l.filter((i) => App.inScope(cat, i));   // never fall back to the full list – a scoped user only sees their own area
