@@ -219,8 +219,10 @@
       const c = creds[r.user.userId.toLowerCase()];
       if (c) { c.user = r.user; c.permissions = r.permissions; await HarvestDB.setConfig('offlineCreds', creds); }
       applyRole();
+      return r;
     } catch (e) { if (e.kind === 'auth') sessionExpiredBanner(true); }
   }
+  App.refreshSession = refreshSession;
   App.mdList = function (cat) { return (App.state.md && App.state.md.items && App.state.md.items[cat]) || []; };
   /** Is a master-data item inside the signed-in user's area? (municipality → cluster → field, via Master Data parent) */
   App.inScope = function (cat, item) {
@@ -245,7 +247,9 @@
       // people are linked to a field (Parent = field code): keep those in the user's fields, plus anyone not yet linked
       const fields = App.mdList('fieldCodes');
       const fItem = (k) => fields.find((f) => f.key.toUpperCase() === String(k).toUpperCase() || f.value.toUpperCase() === String(k).toUpperCase());
-      return l.filter((i) => { if (!i.parent) return true; const f = fItem(i.parent); return f ? App.inScope('fieldCodes', f) : true; });
+      // a field code that isn't in Master Data → only users who see all areas get that person
+      const seesAll = App.inScope('fieldCodes', { key: '\u0000none', parent: '' });
+      return l.filter((i) => { if (!i.parent) return true; const f = fItem(i.parent); return f ? App.inScope('fieldCodes', f) : seesAll; });
     }
     if (!['fieldCodes', 'clusters', 'municipalities'].includes(cat)) return l;
     return l.filter((i) => App.inScope(cat, i));   // never fall back to the full list – a scoped user only sees their own area
