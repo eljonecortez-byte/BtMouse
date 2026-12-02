@@ -666,6 +666,7 @@
     let est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
     const c = await HarvestDB.counts();
     const pr = window.HarvestFX ? HarvestFX.prefs() : { theme: 'forest', fx: 'on' };
+    const bp = HarvestFX.bgPrefs();
     const TH = [['forest', 'Forest & Sap Gold', 'Default', ['#1B4332', '#40916C', '#D4A017', '#FAF7EF']], ['husk', 'Coconut Husk', 'Warm, earthy', ['#4A3424', '#4F8A35', '#E0A526', '#F7F1E6']],
       ['field', 'Field Day', 'Bright sun, big text', ['#0B5D3B', '#128C55', '#F2A900', '#FFFFFF']], ['night', 'Night Tapping', 'Dark, dawn collection', ['#0B140F', '#1A2E24', '#E9B949', '#3FA374']],
       ['auto', 'Automatic', 'Night Tapping 6 pm – 6 am', ['#1B4332', '#D4A017', '#E9B949', '#3FA374']]];
@@ -673,6 +674,11 @@
       <div class="card"><div class="card-header"><h3 class="card-title">🎨 Appearance</h3><span class="muted small">Saved on this device only</span></div>
         <div class="form-label">Theme</div>
         <div class="ap-themes">${TH.map(([k, n, d, c]) => `<button type="button" class="ap-t ${pr.theme === k ? 'on' : ''}" data-theme-pick="${k}"><div class="ap-sw ${k === 'auto' ? 'auto' : ''}">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</div>${n}<small>${d}</small></button>`).join('')}</div>
+        <div class="form-label">Background photo</div>
+        <div class="bg-grid">${HarvestFX.BACKGROUNDS.map(([k, n]) => `<button type="button" class="bg-t ${k === 'none' ? 'none' : ''} ${bp.bg === k ? 'on' : ''}" data-bg-pick="${k}" ${k !== 'none' ? `style="background-image:url('${HarvestFX.bgUrl(k)}')"` : ''}><span>${n}</span></button>`).join('')}
+          <label class="bg-t up ${bp.custom ? 'has' : ''} ${bp.bg === 'custom' ? 'on' : ''}" title="Use your own photo" ${bp.custom ? `style="background-image:url('${bp.custom}')"` : ''}><input type="file" accept="image/*" id="bg-upload" hidden>＋<span>Your own photo</span></label></div>
+        <div class="form-label">Photo strength</div>
+        <div class="ap-row" style="margin-bottom:14px">${[['subtle', 'Subtle', 'faint photo'], ['medium', 'Medium', 'default'], ['vivid', 'Vivid', 'strong photo']].map(([k, n, d]) => `<button type="button" class="${bp.strength === k ? 'on' : ''}" data-bgs-pick="${k}">${n}<small>${d}</small></button>`).join('')}</div>
         <div class="form-label">Glow &amp; animation</div>
         <div class="ap-row">${[['on', '✨ On', 'glow + motion'], ['reduced', 'Glow only', 'no movement'], ['off', 'Off', 'saves battery']].map(([k, n, d]) => `<button type="button" class="${pr.fx === k ? 'on' : ''}" data-fx-pick="${k}">${n}<small>${d}</small></button>`).join('')}</div>
       </div>
@@ -701,9 +707,18 @@
       ${App.perms.manage ? `<div class="card"><div class="card-header"><h3 class="card-title">🛠️ Administration</h3></div>
         <div class="tabs"><button class="tab" data-at="users">Users</button><button class="tab" data-at="md">Master data</button><button class="tab" data-at="rules">Validation rules</button><button class="tab" data-at="sources">Data sources</button></div>
         <div id="admin-body" class="loading-inline">${App.online ? 'Loading…' : 'Administration requires a connection.'}</div></div>` : ''}
-      <p class="muted small center">Harvest OMS 2.3.0 • ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'Offline mode ready' : 'Offline cache installing…'}</p>`);
+      <p class="muted small center">Harvest OMS 2.5.0 • ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'Offline mode ready' : 'Offline cache installing…'}</p>`);
     $$('[data-theme-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setTheme(b.dataset.themePick); $$('[data-theme-pick]', root).forEach((x) => x.classList.toggle('on', x === b)); });
     $$('[data-fx-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setEffects(b.dataset.fxPick); $$('[data-fx-pick]', root).forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.fxPick !== 'off') HarvestFX.enter(root); });
+    const markBg = (k) => $$('.bg-t', root).forEach((x) => x.classList.toggle('on', (x.dataset.bgPick || 'custom') === k));
+    $$('[data-bg-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setBg(b.dataset.bgPick); markBg(b.dataset.bgPick); });
+    $$('[data-bgs-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setBgStrength(b.dataset.bgsPick); $$('[data-bgs-pick]', root).forEach((x) => x.classList.toggle('on', x === b)); });
+    $('#bg-upload', root).onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const url = await HarvestFX.setCustomBg(f); const up = $('.bg-t.up', root); up.style.backgroundImage = `url('${url}')`; up.classList.add('has'); markBg('custom'); toast('Your photo is now the background on this device', 'success'); }
+      catch (err) { toast(err.message, 'error'); }
+      e.target.value = '';
+    };
     $('#st-reauth', root).onclick = () => App.reauth();
     $('#st-logout', root).onclick = () => App.logout();
     $('#st-url', root).onclick = () => App.backendDialog();
