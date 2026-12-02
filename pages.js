@@ -662,7 +662,17 @@
     const retention = await HarvestDB.getConfig('retentionDays', 30);
     let est = null; try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
     const c = await HarvestDB.counts();
+    const pr = window.HarvestFX ? HarvestFX.prefs() : { theme: 'forest', fx: 'on' };
+    const TH = [['forest', 'Forest & Sap Gold', 'Default', ['#1B4332', '#40916C', '#D4A017', '#FAF7EF']], ['husk', 'Coconut Husk', 'Warm, earthy', ['#4A3424', '#4F8A35', '#E0A526', '#F7F1E6']],
+      ['field', 'Field Day', 'Bright sun, big text', ['#0B5D3B', '#128C55', '#F2A900', '#FFFFFF']], ['night', 'Night Tapping', 'Dark, dawn collection', ['#0B140F', '#1A2E24', '#E9B949', '#3FA374']],
+      ['auto', 'Automatic', 'Night Tapping 6 pm – 6 am', ['#1B4332', '#D4A017', '#E9B949', '#3FA374']]];
     const root = el(`
+      <div class="card"><div class="card-header"><h3 class="card-title">🎨 Appearance</h3><span class="muted small">Saved on this device only</span></div>
+        <div class="form-label">Theme</div>
+        <div class="ap-themes">${TH.map(([k, n, d, c]) => `<button type="button" class="ap-t ${pr.theme === k ? 'on' : ''}" data-theme-pick="${k}"><div class="ap-sw ${k === 'auto' ? 'auto' : ''}">${c.map((x) => `<i style="background:${x}"></i>`).join('')}</div>${n}<small>${d}</small></button>`).join('')}</div>
+        <div class="form-label">Glow &amp; animation</div>
+        <div class="ap-row">${[['on', '✨ On', 'glow + motion'], ['reduced', 'Glow only', 'no movement'], ['off', 'Off', 'saves battery']].map(([k, n, d]) => `<button type="button" class="${pr.fx === k ? 'on' : ''}" data-fx-pick="${k}">${n}<small>${d}</small></button>`).join('')}</div>
+      </div>
       <div class="grid-2">
         <div class="card"><div class="card-header"><h3 class="card-title">👤 Account</h3></div>
           <table class="kv"><tr><th>Name</th><td>${esc(u.name)}</td></tr><tr><th>User ID</th><td class="mono">${esc(u.userId)}</td></tr><tr><th>Role</th><td>${esc(App.roleLabel(u.role))}</td></tr>
@@ -688,7 +698,9 @@
       ${App.perms.manage ? `<div class="card"><div class="card-header"><h3 class="card-title">🛠️ Administration</h3></div>
         <div class="tabs"><button class="tab" data-at="users">Users</button><button class="tab" data-at="md">Master data</button><button class="tab" data-at="rules">Validation rules</button><button class="tab" data-at="sources">Data sources</button></div>
         <div id="admin-body" class="loading-inline">${App.online ? 'Loading…' : 'Administration requires a connection.'}</div></div>` : ''}
-      <p class="muted small center">Harvest OMS 2.2.0 • ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'Offline mode ready' : 'Offline cache installing…'}</p>`);
+      <p class="muted small center">Harvest OMS 2.3.0 • ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'Offline mode ready' : 'Offline cache installing…'}</p>`);
+    $$('[data-theme-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setTheme(b.dataset.themePick); $$('[data-theme-pick]', root).forEach((x) => x.classList.toggle('on', x === b)); });
+    $$('[data-fx-pick]', root).forEach((b) => b.onclick = () => { HarvestFX.setEffects(b.dataset.fxPick); $$('[data-fx-pick]', root).forEach((x) => x.classList.toggle('on', x === b)); if (b.dataset.fxPick !== 'off') HarvestFX.enter(root); });
     $('#st-reauth', root).onclick = () => App.reauth();
     $('#st-logout', root).onclick = () => App.logout();
     $('#st-url', root).onclick = () => App.backendDialog();
@@ -783,6 +795,23 @@
     Tapper: { text: 'Submits Operational Palm and Incident reports for their field.', area: ['fields'], sup: true },
     Caretaker: { text: 'Submits Operational Palm, Weekly Inventory and Incident reports for their field.', area: ['fields'], sup: true }
   };
+  /** Area check: cluster → field codes → tappers / caretakers, from live Master Data */
+  async function checkArea(userId) {
+    modal({ title: 'Area check', wide: true, body: '<div id="ac-body" class="loading-inline">Checking Master Data…</div>', actions: [{ label: 'Close', cls: 'btn-primary' }] });
+    const box = $('#ac-body');
+    try {
+      const r = await HarvestAPI.call('checkUserArea', { userId }, { timeout: 60000 });
+      const u = r.user;
+      box.classList.remove('loading-inline');
+      box.innerHTML = `<p><b>${esc(u.name)}</b> <span class="mono small">${esc(u.userId)}</span> · ${esc(App.roleLabel(u.role))} · <b>${esc(u.area)}</b></p>
+        <p class="small muted">Saved area in the Users sheet: clusters <span class="mono">${esc(u.assignedClusters || '—')}</span> · fields <span class="mono">${esc(u.assignedFields || '—')}</span> · municipalities <span class="mono">${esc(u.assignedMunicipalities || '—')}</span> · server ${esc(r.version)}</p>
+        ${r.problems.length ? `<div class="banner banner-warn small"><b>Check these:</b><ul>${r.problems.map((p2) => `<li>${esc(p2)}</li>`).join('')}</ul></div>` : '<div class="banner banner-ok small">✓ No broken links found.</div>'}
+        ${r.seesAll ? '<p>This account sees <b>all areas</b>.</p>' : `<p><b>${r.totals.fields}</b> field codes · <b>${r.totals.tappers}</b> tappers · <b>${r.totals.caretakers}</b> caretakers in the forms <span class="muted small">(* = field taken from reports / sap data, not Master Data)</span></p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Field code</th><th>Cluster</th><th>Tappers</th><th>Caretakers</th></tr></thead><tbody>
+        ${r.fields.map((f) => `<tr><td class="mono">${esc(f.field)}</td><td>${esc(f.cluster)}</td><td class="small">${f.tappers.length ? esc(f.tappers.join(', ')) : '<span class="text-warn">none</span>'}</td><td class="small">${f.caretakers.length ? esc(f.caretakers.join(', ')) : '<span class="text-warn">none</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="text-err">No field codes – see the problems above.</td></tr>'}
+        </tbody></table></div>`}`;
+    } catch (e) { box.classList.remove('loading-inline'); box.innerHTML = `<p class="text-err">${esc(e.message)}</p>`; }
+  }
   const genPin = () => String(Math.floor(100000 + Math.random() * 900000));
   function userModal(x, roles, done, lists) {
     lists = lists || { clusters: [], municipalities: [], users: [] };
@@ -794,6 +823,7 @@
     const leaders = (lists.users || []).filter((u) => u.isActive && ['Supervisor', 'HarvestOfficer'].includes(u.role));
     const pin0 = isNew ? genPin() : '';
     modal({ title: isNew ? 'Register a user' : 'Edit ' + x.name, wide: true, sticky: true, body: `
+      ${isNew ? '' : `<div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" id="uf-check">🔍 Check what ${esc(String(x.name || '').split(' ')[0])} sees (cluster → fields → tappers)</button></div>`}
       <div class="form-group"><label class="form-label">Role *</label><select class="form-input" id="uf-role">${roles.map((r2) => `<option value="${r2}" ${r2 === x.role ? 'selected' : ''}>${App.roleLabel(r2)}</option>`).join('')}</select><div class="form-hint" id="uf-role-help"></div></div>
       <div class="form-grid">
         <div class="form-group"><label class="form-label">Full name *</label><input class="form-input" id="uf-name" value="${esc(x.name || '')}" placeholder="e.g. Juan Santos"></div>
@@ -847,6 +877,7 @@
     $('#uf-all').onchange = applyRole;
     $('#uf-more').addEventListener('toggle', () => { $$('[data-area]').forEach((el) => { if (el.dataset.area !== 'all') { el.dataset.forced = $('#uf-more').open ? '1' : ''; } }); applyRole(); });
     $('#uf-gen').onclick = () => { $('#uf-pin').value = genPin(); };
+    if ($('#uf-check')) $('#uf-check').onclick = () => checkArea(x.userId);
     // fields that make up whole clusters → offer to assign the cluster instead (new fields in that cluster are then included automatically)
     const suggest = () => {
       const box = $('#uf-suggest'); if (!box) return;
