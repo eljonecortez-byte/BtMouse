@@ -64,7 +64,45 @@
   };
   FX.setTheme = (t) => { write('harvest.theme', t); FX.applyTheme(); };
   FX.setEffects = (m) => { write('harvest.fx', m); FX.setMode(m); };
+  // ---- background photos ----
+  const BGS = { sunrise: './backgrounds/bg-sunrise.jpg', lush: './backgrounds/bg-lush.jpg', aerial: './backgrounds/bg-aerial.jpg', sunset: './backgrounds/bg-sunset.jpg', fronds: './backgrounds/bg-fronds.jpg' };
+  FX.BACKGROUNDS = [['none', 'None'], ['sunrise', 'Golden Sunrise'], ['lush', 'Lush Green Farm'], ['aerial', 'Aerial Plantation'], ['sunset', 'Sunset Palms'], ['fronds', 'Fresh Fronds']];
+  FX.bgUrl = (k) => BGS[k] || '';
+  FX.bgPrefs = () => ({ bg: read('harvest.bg', 'sunrise'), strength: read('harvest.bgStrength', 'medium'), custom: read('harvest.bgCustom', '') });
+  FX.applyBg = () => {
+    const p = FX.bgPrefs(), b = document.body;
+    const url = p.bg === 'custom' ? p.custom : BGS[p.bg];
+    if (!url) { b.classList.remove('has-bg'); return; }
+    ['bg-layer', 'bg-veil'].forEach((id) => { if (!document.getElementById(id)) { const d = document.createElement('div'); d.id = id; b.prepend(d); } });
+    b.style.setProperty('--bg-img', 'url("' + url + '")');
+    b.classList.add('has-bg');
+    b.classList.toggle('bg-subtle', p.strength === 'subtle'); b.classList.toggle('bg-vivid', p.strength === 'vivid');
+  };
+  FX.setBg = (k) => { write('harvest.bg', k); FX.applyBg(); };
+  FX.setBgStrength = (s) => { write('harvest.bgStrength', s); FX.applyBg(); };
+  /** Your own photo: resized to max 1600 px and saved on this device only. */
+  FX.setCustomBg = (file) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('Could not read the photo'));
+    r.onload = () => {
+      const im = new Image();
+      im.onerror = () => reject(new Error('That file is not a photo this browser can open'));
+      im.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        let url = c.toDataURL('image/jpeg', 0.82);
+        if (url.length > 1800000) url = c.toDataURL('image/jpeg', 0.6);
+        try { localStorage.setItem('harvest.bgCustom', url); localStorage.setItem('harvest.bg', 'custom'); }
+        catch (e) { return reject(new Error('Not enough space on this device for that photo – try a smaller one')); }
+        FX.applyBg(); resolve(url);
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
   FX.applyTheme();
+  FX.applyBg();
   FX.init(FX.prefs().fx);
   setInterval(() => { if (FX.prefs().theme === 'auto') FX.applyTheme(); }, 5 * 60000);   // Automatic: switch at 6 pm / 6 am
 })();
