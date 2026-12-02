@@ -7,7 +7,7 @@
  */
 importScripts('./db.js');
 
-const CACHE_VERSION = 'v2.4.0';
+const CACHE_VERSION = 'v2.5.0';
 const STATIC_CACHE = 'harvest-static-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'harvest-runtime-' + CACHE_VERSION;
 const WEATHER_TTL = 30 * 60 * 1000;
@@ -15,7 +15,8 @@ const WEATHER_TTL = 30 * 60 * 1000;
 const APP_SHELL = [
   './', './index.html', './styles.css', './db.js', './effects.js', './app.js', './forms.js', './pages.js', './sap.js', './insights.js', './idcard.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon-32.png'
+  './icons/apple-touch-icon.png', './icons/favicon-32.png',
+  './backgrounds/bg-sunrise.jpg', './backgrounds/bg-lush.jpg', './backgrounds/bg-aerial.jpg', './backgrounds/bg-sunset.jpg', './backgrounds/bg-fronds.jpg'
 ];
 const OPTIONAL_REMOTE = [
   'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap',
