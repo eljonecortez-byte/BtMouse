@@ -213,10 +213,12 @@
     if (!rec) return `<div class="card"><h3>Record not on this device</h3><p class="muted">It may have been cleaned up after the retention period because the server already confirmed it. Find it under History → Server records.</p><a class="btn btn-secondary" href="#submission-history">Open history</a></div>`;
     const siblings = rec.batchId ? (await HarvestDB.all('submissions')).filter((r) => r.batchId === rec.batchId && r.txnId !== rec.txnId) : [];
     const root = el(`<div class="result-head"><h2>${App.forms.DEFS[rec.formType].icon} Submission ${esc(rec.refNo)}</h2></div>
+      ${App.idcard ? await App.idcard.resultBox(rec) : ''}
       ${await localRecordHtml(rec)}
       ${siblings.length ? `<div class="card"><div class="card-header"><h3 class="card-title">Other lines in this submission</h3></div><ul class="activity">${siblings.map((s) => `<li data-href="#result/${encodeURIComponent(s.txnId)}"><div class="act-main"><b class="mono">${esc(s.refNo)}</b><div class="muted small">${esc(Object.values(s.data).slice(1, 4).join(' • '))}</div></div>${badge(s.syncStatus)}</li>`).join('')}</ul></div>` : ''}
       ${recordActions(rec)}`);
     wireHrefs(root);
+    if (App.idcard) App.idcard.wire(root);
     const r = $('[data-act="retry"]', root);
     if (r) r.onclick = async () => { await retryOne(rec); App.render(); };
     return root;
@@ -261,6 +263,7 @@
     const isOwner = String(r.userId).toLowerCase() === App.user.userId.toLowerCase();
     if (App.perms.review || (isOwner && r.status === 'Needs Review')) actions.unshift({ label: '✎ Correct a value', cls: 'btn-ghost', onClick: () => { correctionModal(r, type, onChange); } });
     if (App.perms.review) decisionsFor(type).slice().reverse().forEach(([d, cls]) => actions.unshift({ label: d, cls, onClick: () => decisionModal(r, type, d, onChange) }));
+    if (type === 'enrollment' && /tapper/i.test(String(r.enrollType || '')) && App.idcard) actions.unshift({ label: '🪪 View ID' + (r.tapperId ? ' ' + r.tapperId : ''), cls: 'btn-secondary', onClick: () => { App.idcard.view(r.txnId, { preferServer: true }); return false; } });
     modal({ title: `${formIcon(type)} ${formLabel(type)}`, body: html, wide: true, actions });
   }
   App.serverRecordModal = serverRecordModal;
