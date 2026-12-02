@@ -264,22 +264,33 @@ Each row is one dropdown choice: `key` (saved value) · `value` (label shown) ·
 To remove a choice, set **isActive** to `FALSE` instead of deleting it, so old records keep their value.
 After changing Master Data, tap **Settings → ⟳ Refresh master data** in the app. Phones pick it up the next time they're online.
 
-### E2. Create user accounts
+### E2. Register users (Supervisors, Harvest Officers, field staff…)
 
-In the app: **Settings → Administration → Users → ＋ Add user**.
+Only an **Administrator** can do this, and the device must be **online**.
 
-| Person | Role | Area to tick |
-|---|---|---|
-| Head office / you | Administrator | type `ALL` in field codes |
-| Managers | Management | `ALL` (or one municipality) |
-| **Harvest Officer** | Harvest Officer | **one municipality** |
-| **Supervisor** | Supervisor | **their cluster(s)** |
-| Field staff | Field Personnel | their cluster (or field codes) + their supervisor's user ID |
-| Tappers / caretakers (if they use the app) | Tapper / Caretaker | their field code |
+1. Go to **Settings → Administration → Users → ＋ Add user**.
+2. **Role:** choose the role first. The form then shows only the area choices that role needs:
 
-- Give each person a **User ID** (e.g. `SUP-C07`) and a **4–8 digit PIN**, and tell them both.
-- Each account only ever sees its own area. A field added later under a cluster is automatically visible to that cluster's supervisor and municipality's Harvest Officer.
-- Add an **email** for supervisors and Harvest Officers if they should get discrepancy alerts.
+   | Role | Area to tick | Example |
+   |---|---|---|
+   | **Supervisor** | **Cluster(s)** | Juan Santos → Cluster 04 |
+   | **Harvest Officer** | **Municipality** | Maria Cruz → Mati City |
+   | Field Personnel | Cluster (or field codes) + **Reports to** their supervisor | Pedro → Cluster 04, reports to SUP-C01 |
+   | Tapper / Caretaker | Field code(s) + Reports to | FCDA011 |
+   | Management | "All municipalities…" (or one municipality) | |
+   | Administrator | "All municipalities…" | |
+
+3. Type the **Full name** and a **User ID**. The User ID is what they type to sign in, e.g. `SUP-C01` or `HO-MATI`. It's saved in capitals and must be unique; the app refuses an ID that's already taken.
+4. A **6-digit PIN is created for you**. Tap 🎲 for a different one, or type your own (4–8 digits).
+5. Optional: an **email** for discrepancy alerts.
+6. Tap **Register user**. A box shows the **User ID, PIN and a setup link**. Tap **📋 Copy details** and send them to the person, for example by SMS or Messenger. The PIN isn't shown again; if it's lost, edit the user and set a new one.
+
+Then:
+- The person opens the setup link **while online** and signs in once. After that the app also works offline on their phone.
+- They only ever see their own area. A field added later under their cluster or municipality appears for them automatically.
+- **Use the list** to search by name or ID, or filter by role. Tap a person to edit them: change their area, reset their PIN, or set them to **Deactivated** when they leave. Deactivated users can't sign in, and their past reports are kept.
+
+> Tip: register Supervisors and Harvest Officers **before** field staff, so you can choose them under "Reports to".
 
 ### E3. Sap targets
 
@@ -295,6 +306,27 @@ In the app: **Settings → Administration → Users → ＋ Add user**.
 Your billing summary already has **Sap Payable** and **Total Amount**, so **no price rates are needed**. Use **Sap Billing → 💲 Price rates** only for a sheet that has kg but no amounts.
 
 ---
+
+### E5. Tapper ID cards (SAP SUPPLIER ID)
+
+**How IDs are given:** every **Tapper** enrollment gets a permanent ID (e.g. `TP-36`) from the server the moment the record reaches it. The server gives the numbers one at a time under a lock, so two phones can never get the same number – even if both were offline. An ID never changes and is never reused; reprinting never makes a new one. Caretakers do not get a Tapper ID.
+
+**First time setup (Administrator):**
+1. Menu → **Tapper ID Management** → **⚙ ID numbering**.
+2. If you already gave out paper IDs, set **Next number** to the number after your last one (e.g. last paper ID TP-35 → next number **36**). Keep the prefix `TP-`.
+3. If tappers were enrolled before this feature, tap **Give them IDs** in the yellow box – they get the next numbers, oldest enrollment first.
+
+**After enrolling a tapper (field staff / supervisor):** the success screen shows the new **Tapper ID** and a **VIEW MY ID** button. Offline it shows *Pending sync* and a preview; the number appears as soon as the phone syncs. The ID can be opened again later from **History** (tap the enrollment → **View ID**). Only Administrators can print.
+
+**Printing (Administrator):** Menu → **Tapper ID Management** → search by name, Tapper ID or field code → **View** / **Print**, or tick several and **Print selected**. Choose the paper first:
+- **A4 sheet – 4 cards per page** (with cut guides), or
+- **ID card printer – 1 card per page** (card size 101.6 × 74.5 mm).
+
+In the print window set **Margins: None**, turn **Headers and footers off** and **Background graphics on**. After printing, the app shows **TAPPER ID PRINTED** and asks whether the cards came out correctly – your answer is saved as *Print Confirmed* or *Print Failed* (a browser cannot know whether the printer really finished).
+
+A card is **never printed without the tapper's e-signature** – such cards are listed with a warning and skipped. Every print is saved in the **Tapper ID Printing Log** sheet (who, date, time, count, status, device); **📜 Printing history** shows it in the app. Prints made while offline are kept on the device and sent when it reconnects.
+
+**Barangay and Date Started** come from two new (optional) boxes on the enrollment form; if Date Started is empty, the enrollment date is used. Cluster and Municipality come from Master Data via the field code.
 
 ## Part F – Phones and offline use
 
