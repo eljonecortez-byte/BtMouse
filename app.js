@@ -365,7 +365,7 @@
   const TITLES = {
     dashboard: 'Dashboard', 'submission-history': 'Submission History', 'sync-center': 'Synchronization Center',
     'supervisor-dashboard': 'Supervisor Dashboard', 'discrepancy-center': 'Discrepancy Center', 'management-dashboard': 'Management Dashboard',
-    settings: 'Settings', result: 'Submission Result', edit: 'Edit Submission', 'sap-production': 'Sap Production', 'tapper-insights': 'Tapper Insights', 'sap-billing': 'Sap Billing'
+    settings: 'Settings', result: 'Submission Result', edit: 'Edit Submission', 'sap-production': 'Sap Production', 'tapper-insights': 'Tapper Insights', 'sap-billing': 'Sap Billing', 'tapper-ids': 'Tapper ID Management'
   };
   function currentRoute() {
     const h = (location.hash || '#dashboard').slice(1);
@@ -442,6 +442,7 @@
     $('#nav-sap-production').classList.toggle('hidden', !p.sap);
     $('#nav-tapper-insights').classList.toggle('hidden', !p.sap);
     $('#nav-sap-billing').classList.toggle('hidden', !p.billing);
+    $('#nav-tapper-ids').classList.toggle('hidden', !p.printIds);
     // hide empty section labels
     $$('.nav-section-label').forEach((lbl) => {
       let n = lbl.nextElementSibling, any = false;
