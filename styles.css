@@ -430,3 +430,123 @@ details summary { cursor: pointer; font-weight: 600; color: var(--forest-3); }
 .handover span { font-size: .75rem; color: var(--text3); font-weight: 600; }
 .handover b { font-size: 1.5rem; color: var(--forest); letter-spacing: .05em; }
 .link-box { background: var(--cream); border-radius: 8px; padding: 8px 10px; }
+
+
+/* =========================== THEMES =========================== */
+/* ---------- Theme: Coconut Husk ---------- */
+body[data-theme="husk"] { --forest:#4A3424; --forest-2:#5C4330; --forest-3:#6E5139; --leaf:#4F8A35; --leaf-2:#6FA548; --leaf-soft:#E8F1DC; --gold:#E0A526; --gold-2:#F0BE4E; --gold-soft:#FCF1D8; --cream:#F7F1E6; --cream-2:#EFE6D5; --text:#2B2017; --text2:#5A4A3C; --text3:#8A7A6B; --line:#E4D9C6; }
+body[data-theme="husk"] #sidebar { background: linear-gradient(180deg, #4A3424 0%, #2E2017 100%); }
+body[data-theme="husk"] .hero { background: linear-gradient(120deg, #4A3424 0%, #6E5139 60%, #8C6B3F 100%); }
+body[data-theme="husk"] #main-header { background: rgba(247, 241, 230, .94); }
+body[data-theme="husk"] .stat-value, body[data-theme="husk"] .tc-val { color: #3B2A1C; }
+
+/* ---------- Theme: Field Day (high contrast for sunlight) ---------- */
+body[data-theme="field"] { --forest:#0B5D3B; --forest-2:#0E6E46; --forest-3:#12804F; --leaf:#128C55; --leaf-2:#1FAF6B; --leaf-soft:#DDF5E8; --gold:#F2A900; --gold-2:#FFC233; --gold-soft:#FFF4D1; --cream:#EEF3F0; --cream-2:#E2EAE5; --white:#FFFFFF; --text:#06170E; --text2:#203A2C; --text3:#4A6456; --line:#C9D8CF; font-size: 16px; }
+body[data-theme="field"] #sidebar { background: #0B5D3B; }
+body[data-theme="field"] .hero { background: #0B5D3B; }
+body[data-theme="field"] .hero::after { display: none; }
+body[data-theme="field"] #main-header { background: #FFFFFF; border-bottom: 2px solid #0B5D3B; }
+body[data-theme="field"] .card, body[data-theme="field"] .stat-card { border: 1.5px solid #C9D8CF; box-shadow: none; }
+body[data-theme="field"] .stat-value { color: #06170E; font-weight: 900; }
+body[data-theme="field"] .form-input { border-width: 2px; }
+
+/* ---------- Theme: Night Tapping (dark, for dawn collection) ---------- */
+body[data-theme="night"] { --forest:#0B140F; --forest-2:#12201A; --forest-3:#1A2E24; --leaf:#3FA374; --leaf-2:#5BC08E; --leaf-soft:#1C3328; --gold:#E9B949; --gold-2:#F3CB6A; --gold-soft:#3A2F12; --cream:#0E1712; --cream-2:#1A2820; --white:#16231C; --text:#E6EFE9; --text2:#B9CBC0; --text3:#86998D; --line:#263A2F;
+  --amber-soft:#3A2F12; --red-soft:#3A1A17; --orange-soft:#3A2414; --blue-soft:#14253A; }
+body[data-theme="night"] h1, body[data-theme="night"] h2, body[data-theme="night"] h3, body[data-theme="night"] .header-title, body[data-theme="night"] .card-title,
+body[data-theme="night"] .stat-value, body[data-theme="night"] .tc-val, body[data-theme="night"] .rank-val b, body[data-theme="night"] .rank-no, body[data-theme="night"] .bar-val,
+body[data-theme="night"] .wx-temp, body[data-theme="night"] .quick-tile, body[data-theme="night"] .meta-chip b, body[data-theme="night"] #menu-toggle { color: #E6EFE9; }
+body[data-theme="night"] #sidebar { background: linear-gradient(180deg, #0B140F 0%, #070D0A 100%); border-right: 1px solid #1E2E25; }
+body[data-theme="night"] .hero { background: linear-gradient(120deg, #13261C 0%, #1D3A2B 100%); border: 1px solid #2A4536; }
+body[data-theme="night"] #main-header { background: rgba(14, 23, 18, .94); }
+body[data-theme="night"] #bottom-nav { background: #0B140F; border-top-color: #1E2E25; }
+body[data-theme="night"] .bottom-nav-item.active { color: #E6EFE9; }
+body[data-theme="night"] .btn-primary { background: #2D8A5E; }
+body[data-theme="night"] .btn-secondary { color: #E6EFE9; }
+body[data-theme="night"] .sync-indicator { background: #16231C; color: #B9CBC0; }
+body[data-theme="night"] .badge-green { color: #7FD8A8; } body[data-theme="night"] .badge-amber, body[data-theme="night"] .st-warn { color: #F3CB6A; }
+body[data-theme="night"] .st-good { color: #7FD8A8; } body[data-theme="night"] .st-bad, body[data-theme="night"] .badge-red { color: #F08A7E; }
+body[data-theme="night"] .tc-bar, body[data-theme="night"] .bar-track { background: #22362B; }
+body[data-theme="night"] .act-icon, body[data-theme="night"] .quick-tile, body[data-theme="night"] .wx-grid div { background: #1A2820; }
+body[data-theme="night"] .chart line[stroke="#ECE7DA"] { stroke: #263A2F; }
+body[data-theme="night"] .btn-ghost, body[data-theme="night"] #header-sync-btn { color: #9FD9BB; }
+body[data-theme="night"] .chart .bar.dim { opacity: .35; }
+
+
+/* ===================== Harvest OMS – glow & motion effects ===================== */
+:root { --glow-rgb: 212, 160, 23; --glow-strength: 1; }
+body[data-theme="husk"]  { --glow-rgb: 224, 165, 38; }
+body[data-theme="field"] { --glow-rgb: 18, 140, 85; --glow-strength: .7; }
+body[data-theme="night"] { --glow-rgb: 233, 185, 73; --glow-strength: 1.35; }
+
+/* ambient light that follows the cursor across the page */
+#fx-light { position: fixed; left: 0; top: 0; width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, rgba(var(--glow-rgb), calc(.14 * var(--glow-strength))) 0%, rgba(var(--glow-rgb), 0) 65%);
+  transform: translate3d(var(--px, -999px), var(--py, -999px), 0); opacity: 0; transition: opacity .4s; }
+body.fx-on.fx-in #fx-light { opacity: 1; }
+body[data-theme="night"] #fx-light { mix-blend-mode: screen; }
+
+/* cards: soft spotlight inside + glowing edge where the cursor is near */
+body.fx-on .card, body.fx-on .stat-card, body.fx-on .quick-tile, body.fx-on .target-card, body.fx-on .weather-widget, body.fx-on .hero { position: relative; isolation: isolate; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+body.fx-on .card::after, body.fx-on .stat-card::after, body.fx-on .quick-tile::after, body.fx-on .target-card::after, body.fx-on .weather-widget::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(var(--glow-rgb), calc(.95 * var(--glow-strength))), rgba(var(--glow-rgb), 0) 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity .35s; }
+body.fx-on.fx-in .card::after, body.fx-on.fx-in .stat-card::after, body.fx-on.fx-in .quick-tile::after, body.fx-on.fx-in .target-card::after, body.fx-on.fx-in .weather-widget::after { opacity: 1; }   /* edges of nearby cards light up too */
+body.fx-on .card:hover, body.fx-on .stat-card:hover, body.fx-on .quick-tile:hover, body.fx-on .target-card:hover, body.fx-on .weather-widget:hover {
+  background-image: radial-gradient(340px circle at var(--mx, -999px) var(--my, -999px), rgba(var(--glow-rgb), calc(.2 * var(--glow-strength))), transparent 62%); }
+body.fx-on .stat-card:hover, body.fx-on .quick-tile:hover, body.fx-on .target-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(var(--glow-rgb), calc(.22 * var(--glow-strength))), var(--shadow); }
+
+/* hero banner: slow breathing gold light + cursor glow */
+body.fx-on .hero::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 85%) var(--my, 20%), rgba(var(--glow-rgb), .28), transparent 60%); transition: background .2s; }
+body.fx-on .hero > * { position: relative; }
+@keyframes fx-breathe { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.08); } }
+body.fx-on .hero::after { animation: fx-breathe 6s ease-in-out infinite; }
+
+/* buttons: glow + a light sweep on hover */
+body.fx-on .btn { position: relative; overflow: hidden; }
+body.fx-on .btn-primary:hover, body.fx-on .btn-gold:hover, body.fx-on .hero .btn:hover { box-shadow: 0 0 0 3px rgba(var(--glow-rgb), .22), 0 8px 24px rgba(var(--glow-rgb), .35); transform: translateY(-1px); }
+body.fx-on .btn::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-18deg); opacity: 0; }
+body.fx-on .btn:hover::after { animation: fx-sweep .8s ease forwards; }
+@keyframes fx-sweep { from { left: -60%; opacity: 1; } to { left: 130%; opacity: 0; } }
+
+/* sidebar menu: glowing pill follows the hovered item */
+body.fx-on .nav-item { position: relative; transition: background .2s, color .2s, padding-left .2s; }
+body.fx-on .nav-item:hover { padding-left: 22px; background: radial-gradient(160px circle at var(--mx, 0) 50%, rgba(var(--glow-rgb), .22), rgba(255,255,255,.04) 70%); }
+body.fx-on .nav-item:hover .nav-icon { filter: drop-shadow(0 0 6px rgba(var(--glow-rgb), .9)); }
+body.fx-on .nav-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: rgb(var(--glow-rgb)); box-shadow: 0 0 12px rgba(var(--glow-rgb), .9); }
+
+/* entrance: cards rise in one after another, numbers count up, bars fill */
+@keyframes fx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+body.fx-on .fx-enter { animation: fx-rise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes fx-fill { from { transform: scaleX(0); } }
+body.fx-on .tc-bar span, body.fx-on .bar-fill { transform-origin: left; animation: fx-fill 1s cubic-bezier(.2,.8,.2,1) both .25s; }
+
+/* sync button & online dot pulse gently */
+@keyframes fx-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--glow-rgb), .55); } 70% { box-shadow: 0 0 0 12px rgba(var(--glow-rgb), 0); } 100% { box-shadow: 0 0 0 0 rgba(var(--glow-rgb), 0); } }
+body.fx-on .hero .btn-gold, body.fx-on .hero .btn { animation: fx-pulse 2.6s ease-out infinite; }
+body.fx-on .dot-green { animation: fx-pulse 2.6s ease-out infinite; --glow-rgb: 82, 183, 136; }
+
+/* phones have no cursor: a glow ripple where the finger taps */
+.fx-ripple { position: fixed; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none; z-index: 9999;
+  background: radial-gradient(circle, rgba(var(--glow-rgb), .55), rgba(var(--glow-rgb), 0) 70%); animation: fx-tap .6s ease-out forwards; }
+@keyframes fx-tap { to { transform: scale(9); opacity: 0; } }
+
+/* "Reduced" keeps the glow but drops motion; system "reduce motion" is always respected */
+body.fx-reduced .fx-enter, body.fx-reduced .hero::after, body.fx-reduced .btn, body.fx-reduced .dot-green, body.fx-reduced .tc-bar span, body.fx-reduced .bar-fill { animation: none !important; }
+body.fx-reduced .stat-card:hover, body.fx-reduced .quick-tile:hover { transform: none; }
+@media (prefers-reduced-motion: reduce) { body.fx-on * { animation: none !important; transition: none !important; } }
+
+/* ---------- Appearance picker (Settings) ---------- */
+.ap-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ap-t { border: 2px solid var(--line); border-radius: 12px; padding: 8px; cursor: pointer; background: var(--white); text-align: left; font: 600 .86rem var(--font); color: var(--text); }
+.ap-t.on { border-color: rgb(var(--glow-rgb)); box-shadow: 0 0 0 3px rgba(var(--glow-rgb), .25); }
+.ap-sw { display: flex; height: 38px; border-radius: 8px; overflow: hidden; margin-bottom: 6px; } .ap-sw i { flex: 1; }
+.ap-sw.auto i:first-child { background: linear-gradient(135deg, #1B4332 50%, #0B140F 50%) !important; }
+.ap-t small { display: block; color: var(--text3); font-weight: 500; font-size: .74rem; }
+.ap-row { display: flex; gap: 8px; flex-wrap: wrap; } .ap-row button { flex: 1; min-width: 90px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); border-radius: 10px; padding: 9px 6px; font: 600 .84rem var(--font); cursor: pointer; }
+.ap-row button.on { background: var(--forest-3); color: #fff; border-color: var(--forest-3); }
+.ap-row small { display: block; font-weight: 500; font-size: .7rem; opacity: .85; }
