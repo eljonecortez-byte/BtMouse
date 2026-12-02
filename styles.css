@@ -550,3 +550,58 @@ body.fx-reduced .stat-card:hover, body.fx-reduced .quick-tile:hover { transform:
 .ap-row { display: flex; gap: 8px; flex-wrap: wrap; } .ap-row button { flex: 1; min-width: 90px; border: 1.5px solid var(--line); background: var(--white); color: var(--text); border-radius: 10px; padding: 9px 6px; font: 600 .84rem var(--font); cursor: pointer; }
 .ap-row button.on { background: var(--forest-3); color: #fff; border-color: var(--forest-3); }
 .ap-row small { display: block; font-weight: 500; font-size: .7rem; opacity: .85; }
+
+
+/* ===================== Background photos ===================== */
+#bg-layer, #bg-veil { position: fixed; inset: 0; pointer-events: none; z-index: 0; display: none; }
+#bg-layer { background: var(--bg-img) center / cover no-repeat; transform: scale(1.06); filter: blur(var(--bg-blur, 2px)) saturate(1.05); }
+body.has-bg #bg-layer, body.has-bg #bg-veil { display: block; }
+body.has-bg { --veil-a: .72; --veil-b: .85; --glass: .84; }
+body.has-bg.bg-subtle { --veil-a: .88; --veil-b: .94; --glass: .9; --bg-blur: 4px; }
+body.has-bg.bg-vivid  { --veil-a: .55; --veil-b: .72; --glass: .78; --bg-blur: 1px; }
+#bg-veil { background: linear-gradient(180deg, rgba(250, 247, 239, var(--veil-a)) 0%, rgba(250, 247, 239, var(--veil-b)) 60%); }
+body.has-bg[data-theme="husk"] #bg-veil { background: linear-gradient(180deg, rgba(247, 241, 230, var(--veil-a)), rgba(247, 241, 230, var(--veil-b)) 60%); }
+body.has-bg[data-theme="field"] #bg-veil { background: linear-gradient(180deg, rgba(238, 243, 240, calc(var(--veil-a) + .06)), rgba(238, 243, 240, calc(var(--veil-b) + .04)) 60%); }
+body.has-bg[data-theme="night"] #bg-veil { background: linear-gradient(180deg, rgba(8, 15, 11, calc(var(--veil-a) - .05)), rgba(8, 15, 11, var(--veil-b)) 60%); }
+body.has-bg #app-shell { position: relative; z-index: 1; }
+body.has-bg #login-screen { position: relative; z-index: 2; }
+body.has-bg #main-content, body.has-bg main, body.has-bg #content-wrap { background: transparent; }
+
+/* frosted cards */
+body.has-bg .card, body.has-bg .stat-card, body.has-bg .quick-tile, body.has-bg .target-card, body.has-bg .weather-widget {
+  background-color: rgba(255, 255, 255, var(--glass)); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+body.has-bg[data-theme="night"] .card, body.has-bg[data-theme="night"] .stat-card, body.has-bg[data-theme="night"] .quick-tile,
+body.has-bg[data-theme="night"] .target-card, body.has-bg[data-theme="night"] .weather-widget { background-color: rgba(22, 35, 28, var(--glass)); }
+body.has-bg[data-theme="field"] .card, body.has-bg[data-theme="field"] .stat-card { background-color: #fff; }     /* sunlight theme keeps solid cards */
+body.has-bg #main-header { background: rgba(250, 247, 239, .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.has-bg[data-theme="night"] #main-header { background: rgba(11, 20, 15, .72); }
+body.has-bg #sidebar { background: linear-gradient(180deg, rgba(27, 67, 50, .90), rgba(19, 48, 31, .94)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+body.has-bg[data-theme="husk"] #sidebar { background: linear-gradient(180deg, rgba(74, 52, 36, .9), rgba(46, 32, 23, .94)); }
+body.has-bg[data-theme="night"] #sidebar { background: linear-gradient(180deg, rgba(11, 20, 15, .9), rgba(7, 13, 10, .95)); }
+body.has-bg #bottom-nav { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* greeting banner shows the photo clearly */
+body.has-bg .hero { background: linear-gradient(110deg, rgba(27, 67, 50, .94) 0%, rgba(27, 67, 50, .72) 45%, rgba(27, 67, 50, .25) 100%), var(--bg-img) center / cover; }
+body.has-bg[data-theme="husk"] .hero { background: linear-gradient(110deg, rgba(74, 52, 36, .94), rgba(74, 52, 36, .7) 45%, rgba(74, 52, 36, .2)), var(--bg-img) center / cover; }
+body.has-bg[data-theme="field"] .hero { background: linear-gradient(110deg, #0B5D3B 0%, rgba(11, 93, 59, .85) 50%, rgba(11, 93, 59, .45)), var(--bg-img) center / cover; }
+body.has-bg[data-theme="night"] .hero { background: linear-gradient(110deg, rgba(11, 20, 15, .95), rgba(19, 38, 28, .75) 45%, rgba(19, 38, 28, .35)), var(--bg-img) center / cover; }
+body.has-bg .hero h2, body.has-bg .hero p { text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+
+/* sign-in screen: full photo */
+body.has-bg #login-screen { background: linear-gradient(160deg, rgba(19, 48, 31, .55), rgba(19, 48, 31, .25) 50%, rgba(19, 48, 31, .6)), var(--bg-img) center / cover; }
+
+/* small section labels stay readable on the photo */
+body.has-bg .section-title { display: inline-block; background: rgba(250, 247, 239, .78); padding: 2px 9px; border-radius: 7px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body.has-bg[data-theme="night"] .section-title { background: rgba(11, 20, 15, .7); }
+body.has-bg .section-row .muted, body.has-bg .section-head .muted { text-shadow: 0 0 6px rgba(250, 247, 239, .9); }
+
+/* background picker (Settings) */
+.bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; margin-bottom: 12px; }
+.bg-t { position: relative; height: 78px; border-radius: 11px; border: 2px solid var(--line); background: #eee center / cover; cursor: pointer; padding: 0; overflow: hidden; }
+.bg-t span { position: absolute; left: 0; right: 0; bottom: 0; font: 600 .72rem var(--font); color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.7)); padding: 14px 6px 4px; text-align: left; }
+.bg-t.none { background: repeating-linear-gradient(45deg, var(--cream), var(--cream) 6px, var(--cream-2) 6px, var(--cream-2) 12px); } .bg-t.none span, .bg-t.up span { color: var(--text2); background: none; }
+.bg-t.up { background-color: var(--cream-2); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--text2); }
+.bg-t.up.has { color: transparent; } .bg-t.up.has span { color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+.bg-t.on { border-color: rgb(var(--glow-rgb)); box-shadow: 0 0 0 3px rgba(var(--glow-rgb), .35); }
+.ap-row button.on { box-shadow: 0 0 0 3px rgba(var(--glow-rgb), .28); }
+body[data-theme="night"] .ap-row button.on { background: #2D8A5E; border-color: #3FA374; color: #fff; }
