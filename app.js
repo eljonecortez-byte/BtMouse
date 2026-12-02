@@ -228,7 +228,7 @@
   App.inScope = function (cat, item) {
     const u = App.user;
     if (!u || u.role === 'Administrator') return true;
-    const up = (v) => String(v || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+    const up = (v) => String(v || '').split(',').map((x) => x.replace(/[\u00A0\u2007\u202F\u200B\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase()).filter(Boolean);
     const F = up(u.assignedFields), Cl = up(u.assignedClusters), M = up(u.assignedMunicipalities);
     if ([F, Cl, M].some((l) => l.includes('ALL') || l.includes('*'))) return true;
     if (!F.length && !Cl.length && !M.length) return !['Supervisor', 'HarvestOfficer'].includes(u.role);   // a supervisor/officer with no area sees no fields
@@ -392,6 +392,7 @@
       if (typeof out === 'string') wrap.innerHTML = out;
       else if (out instanceof Node) { wrap.innerHTML = ''; wrap.appendChild(out); }
       window.scrollTo(0, 0);
+      if (window.HarvestFX) HarvestFX.enter(wrap);
     } catch (e) {
       console.error(e);
       if (my === renderToken) wrap.innerHTML = `<div class="card"><h3>Something went wrong</h3><p class="muted">${esc(e.message)}</p><button class="btn btn-secondary" onclick="location.reload()">Reload</button></div>`;
